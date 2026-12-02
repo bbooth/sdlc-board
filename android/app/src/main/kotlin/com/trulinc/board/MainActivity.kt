@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -62,16 +63,18 @@ fun BoardApp(vm: BoardViewModel) {
     }
     MaterialTheme {
         Scaffold(Modifier.fillMaxSize()) { insets ->
+            // Clear of the status and navigation bars; the settings form also pads for the keyboard, past the bars.
+            val inside = Modifier.padding(insets).consumeWindowInsets(insets)
             val saved = settings
             if (saved == null || editing) {
                 SettingsScreen(
                     saved,
                     onSave = { u, i, s -> vm.save(u, i, s).also { if (it == null) editing = false } },
                     onCancel = saved?.let { { editing = false } },
-                    modifier = Modifier.padding(insets),
+                    modifier = inside,
                 )
             } else {
-                BoardScreen(view, { vm.tick(true) }, { editing = true }, Modifier.padding(insets))
+                BoardScreen(view, { vm.tick(true) }, { editing = true }, inside)
             }
         }
     }

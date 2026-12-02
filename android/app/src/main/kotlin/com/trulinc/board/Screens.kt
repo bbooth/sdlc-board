@@ -26,7 +26,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.trulinc.board.core.Settings
-import com.trulinc.board.core.View
 
 /**
  * The board's address and Access service token. Each field takes a paste
@@ -62,27 +61,6 @@ fun SettingsScreen(
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Button({ problem = onSave(url, clientId, secret) }) { Text("Save") }
             onCancel?.let { OutlinedButton(it) { Text("Cancel") } }
-        }
-    }
-}
-
-/**
- * Why the board may be out of date, above the last board read. The board
- * itself is laid out in TRU-31; for now, its refresh line and columns.
- */
-@Composable
-fun BoardScreen(view: View?, onRefresh: () -> Unit, onSettings: () -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(onRefresh, enabled = view?.waiting != true) { Text(if (view?.waiting == true) "Reading…" else "Refresh") }
-            OutlinedButton(onSettings) { Text("Settings") }
-        }
-        view?.problemLine?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        view?.placeholder?.let { Text(it) }
-        val board = view?.board
-        if (board != null) {
-            Text(board.refreshed, style = MaterialTheme.typography.bodySmall)
-            board.columns.forEach { Text(it.title) }
         }
     }
 }

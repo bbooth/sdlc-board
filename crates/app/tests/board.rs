@@ -1,10 +1,8 @@
 use board_api::{Checks, Pr, Snapshot};
 use egui_kittest::{kittest::Queryable, Harness};
 
-const SNAPSHOT: &str = r#"{"generated_at": 0, "sources": [], "columns": [{"stage": "Spec", "tickets": []}, {"stage": "Build",
-  "tickets": [{"id": "TRU-8", "title": "One board", "url": "u", "repo": "r", "stage": "Build", "children": [
-    {"id": "TRU-9", "title": "a", "url": "u", "repo": "r", "stage": "Verify", "children": [
-      {"id": "TRU-10", "title": "b", "url": "u", "repo": "r", "stage": "Plan", "children": []}]}]}]}]}"#;
+// The snapshots live in fixtures/ so the Android app's BoardScreenTest draws the same ones.
+const SNAPSHOT: &str = include_str!("fixtures/sub_tickets.json");
 
 // AC-1, app side: each stage gets a column and a ticket's sub-tickets are
 // drawn under it with their own stages.
@@ -19,20 +17,7 @@ fn sub_tickets_are_drawn_under_their_ticket_with_their_stages() {
     assert_eq!(harness.query_all_by_label("r").count(), 1);
 }
 
-const NEEDS_YOU: &str = r#"{"generated_at": 1000, "sources": [{"name": "linear", "last_good": 1000, "last_error": null},
-    {"name": "github", "last_good": 400, "last_error": "GitHub /repos/b/s/pulls: 403 rate limited"}],
-  "columns": [{"stage": "Build", "tickets": [
-  {"id": "TRU-8", "title": "One board", "url": "u", "repo": "bbooth/sdlc-board", "stage": "Build",
-   "gate": {"stage": "Plan", "round": 1, "pass": true}, "children": [
-    {"id": "TRU-9", "title": "a", "url": "u", "repo": "bbooth/booking", "stage": "PR review", "children": [],
-     "gate": {"stage": "Adversarial review", "round": 2, "pass": true},
-     "pr": {"number": 4, "title": "TRU-9: a", "url": "https://github.com/b/s/pull/4", "checks": "pending"}},
-    {"id": "TRU-7", "title": "c", "url": "u", "repo": "r", "stage": "Rollout", "children": [],
-     "pr": {"number": 2, "title": "TRU-7: c", "url": "https://github.com/b/s/pull/2", "checks": "pass", "merged": true}}]}]}],
-  "needs_you": [{"kind": "approve", "id": "TRU-20", "title": "A spec", "url": "https://linear.app/t/TRU-20"},
-    {"kind": "merge", "id": "TRU-6", "title": "TRU-6: fields", "url": "https://github.com/b/s/pull/1"},
-    {"kind": "blocked", "id": "TRU-11", "title": "Stuck", "url": "https://linear.app/t/TRU-11"},
-    {"kind": "watch", "id": "TRU-30", "title": "Later", "url": "https://linear.app/t/TRU-30"}]}"#;
+const NEEDS_YOU: &str = include_str!("fixtures/needs_you.json");
 
 // AC-2 and AC-3, app side: what needs the owner is listed above the columns
 // with links, a sub-ticket's row shows its latest gate and its PR, and a
@@ -74,11 +59,7 @@ fn an_unknown_check_state_reads_as_unknown() {
     assert_eq!(pr.checks, Checks::Unknown);
 }
 
-const ROLLOUT: &str = r#"{"generated_at": 0, "sources": [], "columns": [{"stage": "Rollout", "tickets": [
-  {"id": "TRU-6", "title": "a", "url": "u", "repo": "r", "stage": "Rollout", "children": [], "rollouts": [
-    {"name": "web", "step": 2, "steps": 5, "weight": 20, "phase": "Paused", "analysis": "Running"},
-    {"name": "identity", "step": 1, "steps": 3, "weight": 0, "phase": "Aborted"}]},
-  {"id": "TRU-7", "title": "b", "url": "u", "repo": "r", "stage": "Rollout", "children": []}]}]}"#;
+const ROLLOUT: &str = include_str!("fixtures/rollouts.json");
 
 // AC-4, app side: a card shows each of its rollouts in flight with its
 // canary step, weight and analysis; a card with none shows no rollout.

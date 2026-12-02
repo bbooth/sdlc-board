@@ -115,8 +115,15 @@
   slept. A failed read shows its cause above the last board. A token is
   only sent to an `https://` address, or to this device.
 
+- TRU-31: the Android app draws the board as the desktop and web do:
+  each source's age and stale marker, Needs you with links, and the stage
+  columns side by side, scrolling sideways, with each card's repo, gate,
+  PR and checks, rollouts and nested sub-tickets. It keeps clear of the
+  status and navigation bars, and the settings form of the keyboard. Its
+  tests draw the egui render tests' snapshots (`crates/app/tests/fixtures/`).
+
 ## Next
 
-- TRU-13 (Android): TRU-31 (the board screen).
+- TRU-13 (Android): its Outcome on the owner's phone.
 - TRU-32 (GitHub App setup): the owner's first run of `board-setup`
   (its Outcome, and TRU-19's).

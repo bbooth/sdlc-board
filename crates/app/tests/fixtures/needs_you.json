@@ -1,0 +1,14 @@
+{"generated_at": 1000, "sources": [{"name": "linear", "last_good": 1000, "last_error": null},
+    {"name": "github", "last_good": 400, "last_error": "GitHub /repos/b/s/pulls: 403 rate limited"}],
+  "columns": [{"stage": "Build", "tickets": [
+  {"id": "TRU-8", "title": "One board", "url": "u", "repo": "bbooth/sdlc-board", "stage": "Build",
+   "gate": {"stage": "Plan", "round": 1, "pass": true}, "children": [
+    {"id": "TRU-9", "title": "a", "url": "u", "repo": "bbooth/booking", "stage": "PR review", "children": [],
+     "gate": {"stage": "Adversarial review", "round": 2, "pass": true},
+     "pr": {"number": 4, "title": "TRU-9: a", "url": "https://github.com/b/s/pull/4", "checks": "pending"}},
+    {"id": "TRU-7", "title": "c", "url": "u", "repo": "r", "stage": "Rollout", "children": [],
+     "pr": {"number": 2, "title": "TRU-7: c", "url": "https://github.com/b/s/pull/2", "checks": "pass", "merged": true}}]}]}],
+  "needs_you": [{"kind": "approve", "id": "TRU-20", "title": "A spec", "url": "https://linear.app/t/TRU-20"},
+    {"kind": "merge", "id": "TRU-6", "title": "TRU-6: fields", "url": "https://github.com/b/s/pull/1"},
+    {"kind": "blocked", "id": "TRU-11", "title": "Stuck", "url": "https://linear.app/t/TRU-11"},
+    {"kind": "watch", "id": "TRU-30", "title": "Later", "url": "https://linear.app/t/TRU-30"}]}
