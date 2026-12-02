@@ -1,0 +1,141 @@
+{
+  "schema": 1,
+  "stage": "verify",
+  "ticket": "TRU-30",
+  "round": 1,
+  "result": "pass",
+  "recorded_at": "2026-12-02T01:18:57.058Z",
+  "inputs": {
+    "branch": "feat/tru-30-settings-reads",
+    "commit": "14dfcc1",
+    "build_record": ".sdlc/records/TRU-30/build-1.json"
+  },
+  "agent": {
+    "name": "check-verify",
+    "kind": "deterministic"
+  },
+  "checks": [
+    {
+      "name": "build_passed",
+      "pass": true,
+      "detail": ".sdlc/records/TRU-30/build-1.json says pass at 82afee7"
+    },
+    {
+      "name": "same_code",
+      "pass": true,
+      "detail": "Only records changed since 82afee7"
+    },
+    {
+      "name": "committed",
+      "pass": true,
+      "detail": "Clean at 14dfcc1"
+    },
+    {
+      "name": "verified_commit",
+      "pass": true,
+      "detail": "The verifier judged 14dfcc1"
+    },
+    {
+      "name": "criteria_covered",
+      "pass": true,
+      "detail": "A verdict for each of AC-2, AC-5"
+    },
+    {
+      "name": "criteria_met",
+      "pass": true,
+      "detail": "Every criterion is met"
+    },
+    {
+      "name": "evidence",
+      "pass": true,
+      "detail": "17 pieces of evidence, each criterion observed running"
+    },
+    {
+      "name": "end_to_end",
+      "pass": true,
+      "detail": "Has e2e and browser evidence, which this diff needs"
+    },
+    {
+      "name": "tests_exist",
+      "pass": true,
+      "detail": "6 named tests are in the repo"
+    },
+    {
+      "name": "rerun:AC-2",
+      "pass": true,
+      "detail": "crates/core/tests/settings.rs:settings_are_saved_trimmed_for_this_user_only_and_load_back passed: cargo test -p board-core --test settings settings_are_saved_trimmed_for_this_user_only_and_load_back -- --exact"
+    },
+    {
+      "name": "rerun:AC-2",
+      "pass": true,
+      "detail": "crates/core/tests/settings.rs:a_token_needs_an_https_address passed: cargo test -p board-core --test settings a_token_needs_an_https_address -- --exact"
+    },
+    {
+      "name": "rerun:AC-5",
+      "pass": true,
+      "detail": "crates/core/tests/read.rs:a_read_sends_the_access_headers_and_names_its_client passed: cargo test -p board-core --test read a_read_sends_the_access_headers_and_names_its_client -- --exact"
+    },
+    {
+      "name": "rerun:AC-5",
+      "pass": true,
+      "detail": "crates/core/tests/read.rs:a_refused_token_says_access_refused_it passed: cargo test -p board-core --test read a_refused_token_says_access_refused_it -- --exact"
+    },
+    {
+      "name": "rerun:AC-5",
+      "pass": true,
+      "detail": "crates/core/tests/read.rs:a_server_that_isnt_there_is_unreachable passed: cargo test -p board-core --test read a_server_that_isnt_there_is_unreachable -- --exact"
+    },
+    {
+      "name": "rerun:AC-5",
+      "pass": true,
+      "detail": "crates/core/tests/read.rs:a_server_that_never_answers_times_out passed: cargo test -p board-core --test read a_server_that_never_answers_times_out -- --exact"
+    },
+    {
+      "name": "no_blocking_findings",
+      "pass": true,
+      "detail": "4 findings, none blocking and open"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "crates/core/src/settings.rs:61: the https check is case-sensitive (url.starts_with(\"https://\")). Observed: saving 'HTTPS://board.trulinc.com' with a token is refused with 'use an https:// address, so the Access token isn't sent in the clear', which is misleading for a valid https address."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "crates/app/src/main.rs:60 (unchanged since main): the web build formats a non-string fetch error with {e:?}. Observed in Chromium: an unreachable server shows 'Couldn't refresh from http://127.0.0.1:18080: JsValue(TypeError: Failed to fetch' followed by about ten lines of JS/wasm stack trace, which take over the top bar. Native shows a one-line cause. Using the error's message (e.g. 'couldn't reach the board: Failed to fetch') would match the core's wording."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": ".github/workflows/ci.yaml / android/app/build.gradle.kts: the android job's log shows only task names for :app:testDebugUnitTest, and run 46 uploaded no test report, so which Kotlin app tests ran, and how many, can't be read from CI."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "android/app/src/main/AndroidManifest.xml: no test checks allowBackup=\"false\"; only the noBackupFilesDir location is tested, by AppTest."
+    }
+  ],
+  "decision": "Advance to Adversarial review",
+  "evidence": [
+    "AC-2 owner https://linear.app/trulinc/issue/TRU-30#comment-695e79ac: The owner installed the APK from CI run 46 (82afee7, release-signed). The app opened on Settings, and they entered https://board.trulinc.com and pasted the Access client ID and secret from the clipboard. Report: \"Was able to login\". Asked whether the board loaded after Save and whether the three values were still there on reopening Settings, they answered \"Yes\".",
+    "AC-2 test crates/core/tests/settings.rs:settings_are_saved_trimmed_for_this_user_only_and_load_back: PASS. In a scratch worktree it FAILED under each of three mutations: save without trimming (settings.rs:57), mode 0o644 instead of 0o600 (:61), and save without check() (:65).",
+    "AC-2 test crates/core/tests/settings.rs:a_token_needs_an_https_address: PASS; FAILED with the https/local guard in Settings::check removed",
+    "AC-2 e2e board_ffi::settings_save/settings_load (the functions the app calls) driven from a scratch example: Saving url ' http://localhost:18080 \\n', id '\\tid.access ', secret ' s3cret\\n' wrote {\"url\":\"http://localhost:18080\",\"client_id\":\"id.access\",\"client_secret\":\"s3cret\"}. A secret of ' \\n' was refused with 'set both the Access client ID and secret, or neither', and an address of '   ' with 'set the board's address'; the file was unchanged after both. A corrupt file loads as null, so the app shows Settings again. A missing directory gives 'couldn't save the settings: No such file or directory'. No .tmp file is left behind.",
+    "AC-2 inspection https://github.com/bbooth/sdlc-board/actions/runs/45916098115 (android job 140235583928 log): Run 46 (workflow_dispatch) at 82afee7 ran ':core:test :app:testDebugUnitTest :app:assembleRelease'. :app:testDebugUnitTest executed, not from cache, and the build ended 'BUILD SUCCESSFUL in 2m 20s'. The log lists no test names or counts. apksigner shows 'V3.0 Signer: certificate DN: CN=SDLC board', SHA-256 710e8f66…5003, the release key.",
+    "AC-2 inspection android/app/src/test/kotlin/SettingsTest.kt, AppTest.kt, Screens.kt, MainActivity.kt, AndroidManifest.xml: SettingsTest pastes through the ClipboardManager it sets, then asserts the exact trimmed JSON, so it would fail if the paste didn't work. AppTest checks that the real MainActivity's file is under noBackupFilesDir and that first start has no Cancel. The secret field uses PasswordVisualTransformation and is kept out of the saved-state Bundle. allowBackup=\"false\" is set.",
+    "AC-5 owner https://linear.app/trulinc/issue/TRU-30#comment-695e79ac: With https://board.trulinc.com and the pasted Access token saved, the owner reported \"Was able to login\", and \"Yes\" when asked whether the board loaded. Production /metrics, read through a read-only port-forward to pod sdlc-board-5cdd698c77-cpm9k, showed board_http_requests_total{client=\"android\",route=\"/v1/snapshot\",status=\"200\"} 2.",
+    "AC-5 test crates/core/tests/read.rs:a_read_sends_the_access_headers_and_names_its_client: PASS (all 8 tests in read.rs passed)",
+    "AC-5 test crates/core/tests/read.rs:a_refused_token_says_access_refused_it: PASS",
+    "AC-5 test crates/core/tests/read.rs:a_server_that_isnt_there_is_unreachable: PASS",
+    "AC-5 test crates/core/tests/read.rs:a_server_that_never_answers_times_out: PASS",
+    "AC-5 inspection android/core/src/test/kotlin/BoardTest.kt via 'cargo build -p board-ffi --locked && cd android/core && ../gradlew test --rerun-tasks --offline': 6 tests, 0 failures. Changing the ffi client to \"native\" failed aRecordedSnapshotReadsIntoColumnsWithNestedSubTickets (BoardTest.kt:56). Dropping View.problem failed aFailedReadKeepsTheLastBoardAndSaysWhy (BoardTest.kt:101).",
+    "AC-5 e2e local board-server (BOARD_NO_ACCESS=1, dummy sources) on 127.0.0.1:18080, read through board_ffi::Board: The read returned 11 columns, and /metrics showed board_http_requests_total{client=\"android\",route=\"/v1/snapshot\",status=\"200\"} 1. After I killed the server, an asked refresh kept the 11 columns with problem_line 'Couldn't refresh from http://127.0.0.1:18080: couldn't reach the board: io: Connection refused (os error 111)'.",
+    "AC-5 browser web build (crates/app/web/build.sh) served by a local board-server (BOARD_NO_ACCESS=1, BOARD_WEB_DIR) at http://127.0.0.1:18080/, Playwright Chromium 1.63 with --use-gl=swiftshader --enable-unsafe-swiftshader. Screenshots: /tmp/claude-0/-home-user/b9a14602-e11e-55ec-a02e-dd34e26263d3/scratchpad/v30/web-1-board.png, /tmp/claude-0/-home-user/b9a14602-e11e-55ec-a02e-dd34e26263d3/scratchpad/v30/web-2-server-gone.png, /tmp/claude-0/-home-user/b9a14602-e11e-55ec-a02e-dd34e26263d3/scratchpad/v30/web-3-loading.png, /tmp/claude-0/-home-user/b9a14602-e11e-55ec-a02e-dd34e26263d3/scratchpad/v30/web-4-no-board.png: First the board drew: columns 'Intake (0)' to 'Rollout (0)', the 'Last refreshed' line and the stale-source lines. I stopped the server, and the next due read failed with net::ERR_CONNECTION_REFUSED. The page kept the whole board and showed 'Couldn't refresh from http://127.0.0.1:18080: JsValue(TypeError: Failed to fetch …', followed by a multi-line JS stack trace. With /v1/snapshot left unanswered through page.route, it showed 'Loading from http://127.0.0.1:18080…' and the button read 'Reading…'. With /v1/snapshot aborted as connectionrefused, it showed the Couldn't-refresh line and 'No board yet: the next read is due within 30 s.' The prefix and both placeholders match words::couldnt_refresh and words::no_board.",
+    "AC-5 e2e native board-app (target/debug, built from 14dfcc1) under Xvfb :99 with LIBGL_ALWAYS_SOFTWARE=1. Screenshots: /tmp/claude-0/-home-user/b9a14602-e11e-55ec-a02e-dd34e26263d3/scratchpad/v30/native-1-board.png, /tmp/claude-0/-home-user/b9a14602-e11e-55ec-a02e-dd34e26263d3/scratchpad/v30/native-2-server-gone.png, /tmp/claude-0/-home-user/b9a14602-e11e-55ec-a02e-dd34e26263d3/scratchpad/v30/native-3-loading.png, /tmp/claude-0/-home-user/b9a14602-e11e-55ec-a02e-dd34e26263d3/scratchpad/v30/native-4-no-board.png: With BOARD_URL=http://127.0.0.1:18080, the board drew 11 columns ('Intake (0)' to 'Blocked (0)'), and the server logged the read as client \"native\". After I killed the server and the next read came due, the board stayed and the top bar showed 'Couldn't refresh from http://127.0.0.1:18080: couldn't reach the board: io: Connection refused (os error 111)'. Against a listener that never answers (127.0.0.1:18081) it showed 'Loading from http://127.0.0.1:18081…' and 'Reading…'. Against a closed port (18082) it showed the Couldn't-refresh line naming the refused connection and 'No board yet: the next read is due within 30 s.' cargo test -p board-app: 4 passed.",
+    "AC-5 inspection release arm64 libboard_ffi.so built from 14dfcc1; android/, crates/core, crates/ffi; .github/workflows/ci.yaml android job: The values of LINEAR_API_KEY, GITHUB_TOKEN and GH_TOKEN in this environment appear in neither the .so nor the sources. No string matches lin_api_, gh[pousr]_, github_pat_ or PRIVATE KEY. The android job uses only the keystore secrets, at the Sign step.",
+    "AC-5 inspection android/app/src/test/kotlin/ReadsTest.kt; CI run 46: ReadsTest asserts both Access headers, the sdlc-board-android/ User-Agent, and the 401, timeout and unreachable causes, and that the board is kept. :app:testDebugUnitTest passed in run 46."
+  ]
+}
