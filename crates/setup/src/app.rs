@@ -10,8 +10,11 @@ use std::net::{TcpListener, TcpStream};
 use std::process::Command;
 use std::time::{Duration, Instant};
 
-/// How long the owner has to get through GitHub's two pages.
+/// How long the owner has to get through GitHub's two pages, and then to
+/// fix the installation's repos.
 const BROWSER_WAIT: Duration = Duration::from_secs(15 * 60);
+/// How often the installation's repos are read again while they're wrong.
+const POLL: Duration = Duration::from_secs(5);
 const CALL_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// Where GitHub and the owner's tools are; the environment overrides each,
@@ -22,6 +25,8 @@ pub struct Env {
     pub gh: String,
     pub open: String,
     pub values: String,
+    pub wait: Duration,
+    pub poll: Duration,
 }
 
 impl Env {
@@ -33,6 +38,8 @@ impl Env {
             gh: var("GH", "gh"),
             open: var("BOARD_SETUP_OPEN", "xdg-open"),
             values: var("BOARD_VALUES", concat!(env!("CARGO_MANIFEST_DIR"), "/../../deploy/values.yaml")),
+            wait: var("BOARD_SETUP_WAIT_SECS", "").parse().map(Duration::from_secs).unwrap_or(BROWSER_WAIT),
+            poll: var("BOARD_SETUP_POLL_MS", "").parse().map(Duration::from_millis).unwrap_or(POLL),
         }
     }
 }
@@ -94,22 +101,22 @@ pub fn run(env: &Env, out: &mut impl Write) -> anyhow::Result<()> {
         .user_agent("board-setup")
         .build()
         .into();
-    // Before any App exists: the new App's owner is checked against it, and
-    // it picks the installation's repos.
+    // Before any App exists, so the new App's owner can be checked against
+    // it. It's used for nothing else: GitHub refuses it on /user/installations.
     let token = gh_token(env)?;
     let login = github(env, &agent, &token, "GET", "/user")?["login"]
         .as_str()
         .context("GET /user: no login in GitHub's answer")?
         .to_string();
-    let (app, installation) = create_and_install(env, &agent, &token, &login, out)?;
+    let (app, installation) = create_and_install(env, &agent, &login, &repos, out)?;
     writeln!(out, "Created the GitHub App {} (ID {}), installed as {installation}.", app.slug, app.id)?;
     // The board still works for the repos it's on, so the cluster step runs
     // either way; the run only counts as done with both.
-    let matched = match_repos(env, &agent, &token, &app, installation, &repos, out);
+    let matched = check_repos(env, &agent, &app, installation, &repos, out);
     if let Err(e) = &matched {
         writeln!(
             out,
-            "Couldn't set the App's repos ({e:#}). Choose \"Only select repositories\" and exactly {} at {}/settings/installations/{installation}.",
+            "The App's repos aren't right yet ({e:#}). Choose \"Only select repositories\" and exactly {} at {}/settings/installations/{installation}.",
             repos.join(", "),
             env.web
         )?;
@@ -132,8 +139,8 @@ pub fn run(env: &Env, out: &mut impl Write) -> anyhow::Result<()> {
 fn create_and_install(
     env: &Env,
     agent: &ureq::Agent,
-    token: &str,
     login: &str,
+    repos: &[String],
     out: &mut impl Write,
 ) -> anyhow::Result<(CreatedApp, u64)> {
     let listener = TcpListener::bind("127.0.0.1:0").context("can't listen on 127.0.0.1")?;
@@ -146,7 +153,7 @@ fn create_and_install(
     // The URL holds nothing secret; a missing opener only means a manual click.
     let _ = Command::new(&env.open).arg(format!("{base}/")).spawn();
     listener.set_nonblocking(true)?;
-    let deadline = Instant::now() + BROWSER_WAIT;
+    let deadline = Instant::now() + env.wait;
     let mut app: Option<CreatedApp> = None;
     loop {
         if Instant::now() > deadline {
@@ -157,7 +164,7 @@ fn create_and_install(
                 ),
                 None => String::new(),
             };
-            bail!("step: GitHub's pages (nothing came back in {} minutes){left}", BROWSER_WAIT.as_secs() / 60);
+            bail!("step: GitHub's pages (nothing came back in {} seconds){left}", env.wait.as_secs());
         }
         let mut stream = match listener.accept() {
             Ok((s, _)) => s,
@@ -198,6 +205,12 @@ fn create_and_install(
                         return Err(e.context("step: create the App from GitHub's code"));
                     }
                 };
+                // GitHub's install page can't be told which repos to tick.
+                writeln!(
+                    out,
+                    "On GitHub's install page, choose \"Only select repositories\" and pick exactly: {}.",
+                    repos.join(", ")
+                )?;
                 redirect(&mut stream, &format!("{}/apps/{}/installations/new", env.web, created.slug))?;
                 app = Some(created);
             }
@@ -208,7 +221,7 @@ fn create_and_install(
                 };
                 // The redirect carries no state: a stray request naming another
                 // installation mustn't end the wait for the real one.
-                if let Err(e) = own_installation(env, agent, token, created, id) {
+                if let Err(e) = own_installation(env, agent, created, id) {
                     respond(&mut stream, 400, "That isn't this App's installation.")?;
                     writeln!(out, "Ignored a redirect naming installation {id}: {e:#}")?;
                     continue;
@@ -245,62 +258,93 @@ fn convert(env: &Env, agent: &ureq::Agent, code: &str, login: &str) -> anyhow::R
     Ok(CreatedApp { id, slug, pem })
 }
 
-/// Adds the board's repos the installation lacks and removes the rest,
-/// with the owner's own `gh` sign-in (the App can't change its own repos).
-fn match_repos(
+/// Reads the installation's repos until they're exactly the board's, naming
+/// what to add and remove whenever that changes. Only the owner can change
+/// them, on GitHub's page; the App can only look.
+fn check_repos(
     env: &Env,
     agent: &ureq::Agent,
-    token: &str,
     app: &CreatedApp,
     installation: u64,
     want: &[String],
     out: &mut impl Write,
 ) -> anyhow::Result<()> {
-    let call = |method: &str, path: &str| github(env, agent, token, method, path);
-    let found = own_installation(env, agent, token, app, installation)?;
-    if found["repository_selection"] == "all" {
-        bail!("the App was installed on all repositories");
+    let deadline = Instant::now() + env.wait;
+    let mut said = String::new();
+    loop {
+        let found = own_installation(env, agent, app, installation)?;
+        let all = found["repository_selection"] == "all";
+        let have = installed_repos(env, agent, app, installation)?;
+        let add: Vec<&str> =
+            want.iter().filter(|w| !have.iter().any(|h| h.eq_ignore_ascii_case(w))).map(|w| w.as_str()).collect();
+        let remove: Vec<&str> =
+            have.iter().filter(|h| !want.iter().any(|w| w.eq_ignore_ascii_case(h))).map(|h| h.as_str()).collect();
+        if !all && add.is_empty() && remove.is_empty() {
+            return Ok(());
+        }
+        let mut wrong = vec![];
+        if all {
+            wrong.push("it's installed on all repositories".to_string());
+        }
+        if !add.is_empty() {
+            wrong.push(format!("add {}", add.join(", ")));
+        }
+        if !remove.is_empty() && !all {
+            wrong.push(format!("remove {}", remove.join(", ")));
+        }
+        let now = format!(
+            "The App's repos need changing at {}/settings/installations/{installation}: {}. Choose \"Only select repositories\"; this checks again every {} seconds.",
+            env.web,
+            wrong.join("; "),
+            env.poll.as_secs_f32()
+        );
+        if now != said {
+            writeln!(out, "{now}")?;
+            said = now;
+        }
+        if Instant::now() + env.poll > deadline {
+            bail!(if all { "the App was installed on all repositories" } else { "the App's repos still differ" });
+        }
+        std::thread::sleep(env.poll);
     }
-    let mut have: Vec<(u64, String)> = vec![];
+}
+
+/// The installation's repos, read with its own short-lived token.
+fn installed_repos(env: &Env, agent: &ureq::Agent, app: &CreatedApp, installation: u64) -> anyhow::Result<Vec<String>> {
+    let jwt = app_jwt(app)?;
+    let token = github(env, agent, &jwt, "POST", &format!("/app/installations/{installation}/access_tokens"))?;
+    let token = token["token"].as_str().context("no installation token in GitHub's answer")?.to_string();
+    let mut names = vec![];
     for page in 1.. {
-        let body = call("GET", &format!("/user/installations/{installation}/repositories?per_page=100&page={page}"))?;
+        let body = github(env, agent, &token, "GET", &format!("/installation/repositories?per_page=100&page={page}"))?;
         let repos = body["repositories"].as_array().cloned().unwrap_or_default();
-        have.extend(repos.iter().filter_map(|r| Some((r["id"].as_u64()?, r["full_name"].as_str()?.to_string()))));
+        names.extend(repos.iter().filter_map(|r| r["full_name"].as_str().map(String::from)));
         if repos.len() < 100 {
             break;
         }
     }
-    for name in want.iter().filter(|w| !have.iter().any(|(_, h)| h.eq_ignore_ascii_case(w))) {
-        let id = call("GET", &format!("/repos/{name}"))?["id"].as_u64().with_context(|| format!("no id for {name}"))?;
-        call("PUT", &format!("/user/installations/{installation}/repositories/{id}"))?;
-        writeln!(out, "Added {name} to the App.")?;
-    }
-    for (id, name) in have.iter().filter(|(_, h)| !want.iter().any(|w| w.eq_ignore_ascii_case(h))) {
-        call("DELETE", &format!("/user/installations/{installation}/repositories/{id}"))?;
-        writeln!(out, "Removed {name} from the App: it isn't on the board.")?;
-    }
-    Ok(())
+    Ok(names)
 }
 
-/// The owner's installation `id`, if it's this App's.
-fn own_installation(env: &Env, agent: &ureq::Agent, token: &str, app: &CreatedApp, id: u64) -> anyhow::Result<Value> {
-    let mut found = None;
-    for page in 1.. {
-        let body = github(env, agent, token, "GET", &format!("/user/installations?per_page=100&page={page}"))?;
-        let list = body["installations"].as_array().cloned().unwrap_or_default();
-        found = found.or_else(|| list.iter().find(|i| i["id"].as_u64() == Some(id)).cloned());
-        if list.len() < 100 {
-            break;
-        }
-    }
-    let found = found.with_context(|| format!("installation {id} isn't one of yours"))?;
+/// Installation `id`, if it's this App's: GitHub only shows an App its own.
+fn own_installation(env: &Env, agent: &ureq::Agent, app: &CreatedApp, id: u64) -> anyhow::Result<Value> {
+    let found = github(env, agent, &app_jwt(app)?, "GET", &format!("/app/installations/{id}"))
+        .with_context(|| format!("installation {id} isn't one of {}'s", app.slug))?;
     if found["app_id"].as_u64() != Some(app.id) {
         bail!("installation {id} belongs to another App, not {}", app.slug);
     }
     Ok(found)
 }
 
-/// One call to GitHub's API as the owner; `Null` for an empty answer.
+/// The App's own JWT, signed with the key GitHub just handed over.
+fn app_jwt(app: &CreatedApp) -> anyhow::Result<String> {
+    let settings = board_server::github_app::Settings::from_values(Some(&app.id.to_string()), Some(&app.pem))?
+        .context("the App has no key")?;
+    settings.jwt().map_err(|_| anyhow::anyhow!("the App's key can't sign a JWT"))
+}
+
+/// One call to GitHub's API with a bearer token; `Null` for an empty answer.
+/// Errors name the call and the status, never the token.
 fn github(env: &Env, agent: &ureq::Agent, token: &str, method: &str, path: &str) -> anyhow::Result<Value> {
     let req = ureq::http::Request::builder()
         .method(method)
