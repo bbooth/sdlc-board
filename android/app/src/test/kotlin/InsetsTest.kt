@@ -1,5 +1,6 @@
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -20,7 +21,8 @@ import org.robolectric.annotation.Config
 
 /** AC-4: with the status bar, navigation bar and keyboard set, the app draws nothing under them. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w360dp-h800dp-mdpi")
+// Short enough that the settings form doesn't fit above the keyboard; mdpi, so a dp is a pixel.
+@Config(qualifiers = "w360dp-h480dp-mdpi")
 class InsetsTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
@@ -57,10 +59,13 @@ class InsetsTest {
         assertBetweenTheBars(compose.onNodeWithText("Board settings"), navigation)
         assertBetweenTheBars(compose.onNodeWithText("Save"), navigation)
 
-        compose.onNodeWithTag("url").performClick()
+        // The last field, below the room the keyboard leaves: it has to scroll up into sight.
+        compose.onNodeWithTag("secret").performClick()
         inset(keyboard = 300)
-        assertBetweenTheBars(compose.onNodeWithTag("url"), 300)
-        assertBetweenTheBars(compose.onNodeWithText("Save"), 300)
+        val secret = compose.onNodeWithTag("secret").getUnclippedBoundsInRoot()
+        assertTrue("$secret is under the status bar", secret.top.value >= status)
+        assertTrue("$secret is under the keyboard", secret.bottom.value <= bottom() - 300)
+        inset(keyboard = 0)
 
         compose.onNodeWithTag("url").performTextClearance()
         compose.onNodeWithTag("url").performTextInput("https://board.example")

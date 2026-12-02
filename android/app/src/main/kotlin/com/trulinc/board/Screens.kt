@@ -45,7 +45,8 @@ fun SettingsScreen(
     var secret by remember { mutableStateOf(saved?.clientSecret ?: "") }
     var problem by rememberSaveable { mutableStateOf<String?>(null) }
     Column(
-        modifier.verticalScroll(rememberScrollState()).imePadding().padding(16.dp),
+        // Padding before the scroll shrinks the viewport to above the keyboard, so the focused field scrolls into sight.
+        modifier.imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text("Board settings", style = MaterialTheme.typography.titleLarge)

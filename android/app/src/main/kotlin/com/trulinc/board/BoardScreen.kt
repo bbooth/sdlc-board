@@ -1,5 +1,6 @@
 package com.trulinc.board
 
+import android.util.Log
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -20,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.trulinc.board.core.BoardView
@@ -102,8 +104,10 @@ private fun LinkText(text: String, url: String, bold: Boolean = false, small: Bo
     val uri = LocalUriHandler.current
     Text(
         text,
-        // A link no app on the phone handles does nothing, rather than closing the app.
-        Modifier.clickable { runCatching { uri.openUri(url) } },
+        // A link no app on the phone handles is logged, rather than closing the app.
+        Modifier.clickable(role = Role.Button) {
+            runCatching { uri.openUri(url) }.onFailure { Log.w("Board", "couldn't open $url", it) }
+        },
         color = MaterialTheme.colorScheme.primary,
         fontWeight = if (bold) FontWeight.Bold else null,
         style = if (small) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
