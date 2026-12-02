@@ -37,6 +37,8 @@ struct Rec {
     fail_reads: usize,
     /// How many looks at the installation answer 502 first.
     fail_checks: usize,
+    /// How many token requests answer 500 first.
+    fail_tokens: usize,
     /// The permissions each installation token was asked for.
     token_permissions: Vec<Value>,
     /// What the install page reports: (installation id, its App, its selection).
@@ -160,6 +162,14 @@ fn stub(rec: Shared) -> String {
             post(|State(rec): State<Shared>, headers: HeaderMap, Path(id): Path<u64>, body: String| async move {
                 if !app_jwt_ok(&rec, &headers) || id != rec.lock().unwrap().installation.0 {
                     return StatusCode::UNAUTHORIZED.into_response();
+                }
+                {
+                    let mut r = rec.lock().unwrap();
+                    if r.fail_tokens > 0 {
+                        r.fail_tokens -= 1;
+                        return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "message": "Server Error" })))
+                            .into_response();
+                    }
                 }
                 let asked: Value = serde_json::from_str(&body).unwrap_or_default();
                 rec.lock().unwrap().token_permissions.push(asked["permissions"].clone());
@@ -670,6 +680,21 @@ fn an_installation_removed_during_the_recheck_ends_it() {
     });
     assert_ne!(r.code, 0, "{}", r.out);
     assert!(r.out.contains("may have been uninstalled"), "{}", r.out);
+    // A rerun would stop at "already set up", so the way out is installing again.
+    assert!(r.out.contains("/apps/sdlc-board-test/installations/new"), "{}", r.out);
+    let after = &r.out[r.out.find("may have been uninstalled").unwrap()..];
+    assert!(!after.contains("/settings/installations/77"), "linked the gone installation:\n{}", r.out);
     assert!(r.out.contains("Done: the board reads GitHub as App 4242"), "{}", r.out);
+    assert_no_leak(&r);
+}
+
+#[test]
+fn a_failed_token_request_is_tried_again_without_showing_the_jwt() {
+    let r = run(BOTH, "LINEAR_API_KEY\n", |url, _, rec| {
+        rec.lock().unwrap().fail_tokens = 2;
+        confirm_on_github(url);
+    });
+    assert_eq!(r.code, 0, "{}", r.out);
+    assert!(r.out.contains("access_tokens") && r.out.contains("trying again"), "{}", r.out);
     assert_no_leak(&r);
 }

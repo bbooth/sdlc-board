@@ -129,6 +129,19 @@ pub fn run(env: &Env, out: &mut impl Write) -> anyhow::Result<()> {
         )
     })?;
     if let Err(e) = check_repos(env, &agent, &app, installation, &repos, deadline, out) {
+        // The key is on the cluster, so a rerun stops at "already set up":
+        // a gone installation is fixed by installing the App again.
+        if let Some(gone) = e.downcast_ref::<Gone>() {
+            writeln!(
+                out,
+                "{}. Install the App again at {}/apps/{}/installations/new, choosing \"Only select repositories\" and exactly {}.",
+                gone.0,
+                env.web,
+                app.slug,
+                repos.join(", ")
+            )?;
+            bail!("not finished: the App needs installing again, as above");
+        }
         writeln!(
             out,
             "The App's repos aren't right yet ({e:#}). Choose \"Only select repositories\" and exactly {} at {}/settings/installations/{installation}.",
@@ -250,7 +263,8 @@ fn create_and_install(
                         continue;
                     }
                 }
-                respond(&mut stream, 200, "Installed. You can close this tab and go back to the terminal.")?;
+                // The browser going away mustn't stop the key reaching the cluster.
+                let _ = respond(&mut stream, 200, "Installed. You can close this tab and go back to the terminal.");
                 return Ok((app.take().expect("matched Some"), id));
             }
             _ => respond(&mut stream, 404, "Not part of the setup.")?,
@@ -303,7 +317,7 @@ fn check_repos(
         // be on GitHub's page. An installation that's gone stays gone.
         let found = match own_installation(env, agent, app, installation) {
             Installation::Ours(found) => Ok(found),
-            Installation::NotOurs(why) => bail!("{why}: it may have been uninstalled; run the setup again"),
+            Installation::NotOurs(why) => return Err(Gone(format!("{why}: it may have been uninstalled")).into()),
             Installation::Unknown(e) => Err(e),
         };
         let read = (|| -> anyhow::Result<(bool, Vec<String>)> {
@@ -416,6 +430,18 @@ fn own_installation(env: &Env, agent: &ureq::Agent, app: &CreatedApp, id: u64) -
         Err(e) => Installation::Unknown(e),
     }
 }
+
+/// The installation went away during the recheck.
+#[derive(Debug)]
+struct Gone(String);
+
+impl std::fmt::Display for Gone {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for Gone {}
 
 /// A status GitHub answered with, kept so callers can tell a 404 from a blip.
 #[derive(Debug)]
