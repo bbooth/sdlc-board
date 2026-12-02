@@ -114,9 +114,16 @@
   `BOARD_SETUP_POLL_MS` for tests). TRU-41 (agentic-sdlc#12, in review)
   changes TRU-34's step the same way: the owner adds the repo on GitHub.
 
+- TRU-30: the Android app asks for the board's address and Access
+  service token on first start (each field takes a paste; Settings
+  changes them later), saves them trimmed as `settings.json` in
+  `noBackupFilesDir`, readable by the app only, and reads the board when
+  the core says it's due, every second's check counting the time the phone
+  slept. A failed read shows its cause above the last board. A token is
+  only sent to an `https://` address, or to this device.
+
 ## Next
 
-- TRU-13 (Android): TRU-30 (settings and reads), TRU-31 (the board
-  screen).
+- TRU-13 (Android): TRU-31 (the board screen).
 - TRU-32 (GitHub App setup): the owner's first run of `board-setup`
   (its Outcome, and TRU-19's).

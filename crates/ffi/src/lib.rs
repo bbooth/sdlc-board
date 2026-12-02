@@ -5,6 +5,7 @@
 
 use board_api::{Snapshot, Ticket};
 use board_core::{words, Reads};
+use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
@@ -31,6 +32,19 @@ pub fn settings_trimmed(settings: Settings) -> Settings {
 #[uniffi::export]
 pub fn settings_problem(settings: Settings) -> Option<String> {
     settings.check().err()
+}
+
+/// The settings saved at `path`, or null when none are (first start).
+#[uniffi::export]
+pub fn settings_load(path: String) -> Option<Settings> {
+    Settings::load(Path::new(&path))
+}
+
+/// Saves the settings at `path`, trimmed and readable by the app only, or
+/// says why it didn't: they can't read a board, or the write failed.
+#[uniffi::export]
+pub fn settings_save(settings: Settings, path: String) -> Option<String> {
+    settings.save(Path::new(&path)).err()
 }
 
 /// The version of the core the app was built with, e.g. "0.1.0".
@@ -78,7 +92,14 @@ impl Board {
         let reads = self.reads();
         let now = self.at(now_ms);
         let board = reads.snap.as_ref().map(|s| board_view(s, reads.server_now(now).unwrap_or(s.generated_at)));
-        View { board, problem: reads.problem(now), waiting: reads.waiting(now) }
+        let problem = reads.problem(now);
+        View {
+            problem_line: problem.as_deref().map(|p| words::couldnt_refresh(&self.settings.url, p)),
+            placeholder: board.is_none().then(|| words::no_board(&self.settings.url, problem.is_some())),
+            board,
+            problem,
+            waiting: reads.waiting(now),
+        }
     }
 }
 
@@ -98,6 +119,10 @@ pub struct View {
     pub board: Option<BoardView>,
     /// Why the board may be out of date: the last read failed, or hasn't answered.
     pub problem: Option<String>,
+    /// [`View::problem`] as the line to show: "Couldn't refresh from …: …".
+    pub problem_line: Option<String>,
+    /// What to show while there's no board: loading, or when the next read is due.
+    pub placeholder: Option<String>,
     /// Whether a read is waiting on its answer.
     pub waiting: bool,
 }

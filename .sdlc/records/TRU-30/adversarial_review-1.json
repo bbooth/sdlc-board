@@ -1,0 +1,93 @@
+{
+  "schema": 1,
+  "stage": "adversarial_review",
+  "ticket": "TRU-30",
+  "round": 1,
+  "result": "pass",
+  "recorded_at": "2026-12-02T01:21:34.278Z",
+  "inputs": {
+    "branch": "feat/tru-30-settings-reads",
+    "commit": "421f4c9",
+    "verify_record": ".sdlc/records/TRU-30/verify-1.json"
+  },
+  "agent": {
+    "name": "check-review",
+    "kind": "deterministic"
+  },
+  "checks": [
+    {
+      "name": "verify_passed",
+      "pass": true,
+      "detail": ".sdlc/records/TRU-30/verify-1.json says pass at 14dfcc1"
+    },
+    {
+      "name": "same_code",
+      "pass": true,
+      "detail": "Only records changed since 14dfcc1"
+    },
+    {
+      "name": "committed",
+      "pass": true,
+      "detail": "Clean at 421f4c9"
+    },
+    {
+      "name": "reviewed_commit",
+      "pass": true,
+      "detail": "The reviewers read 421f4c9"
+    },
+    {
+      "name": "scopes_covered",
+      "pass": true,
+      "detail": "Reviewed for security, operability, android, web"
+    },
+    {
+      "name": "findings_located",
+      "pass": true,
+      "detail": "5 findings, each at a file and line"
+    },
+    {
+      "name": "blocking_judged",
+      "pass": true,
+      "detail": "0 blocking findings, each judged"
+    },
+    {
+      "name": "no_blocking_findings",
+      "pass": true,
+      "detail": "0 blocking findings refuted, 5 minor carried to the PR"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "summary": "android/app/src/main/kotlin/com/trulinc/board/BoardViewModel.kt:31: settingsLoad reads the file in the ViewModel's constructor, and save() (line 53) runs settings_save on the main thread from the Save button. That save writes, fsyncs (sync_all) and renames. So file I/O and an fsync run on the UI thread, even though reads go through Dispatchers.IO. On a phone whose storage is slow or busy, Save or first start can stall the UI or raise an ANR, and no log records it. Run both on `io` like read().",
+      "status": "open",
+      "scope": "android"
+    },
+    {
+      "severity": "minor",
+      "summary": "crates/ffi/src/lib.rs:39: settings_load returns Option, and Settings::load turns every read or parse error into None. The app therefore can't tell 'no settings yet' from 'settings.json is there but unreadable or in an older or newer format'. In the second case MainActivity opens the first-start settings screen with the default address and empty token, with no Cancel button. Nothing is logged and nothing tells the owner why the saved token disappeared. Return the error, or at least log the cause without the secret, so the case can be told apart.",
+      "status": "open",
+      "scope": "android"
+    },
+    {
+      "severity": "minor",
+      "summary": "android/app/src/main/kotlin/com/trulinc/board/Screens.kt:47: the secret field uses plain `remember`, but url and clientId use rememberSaveable. Here is the sequence: the owner opens Settings, pastes a new client ID and a new secret, then the activity is recreated (rotation, theme or locale change). The client ID stays new, but the secret goes back to the old saved value. Save accepts the pair, because both are set. Every read after that fails with 'refused the service token', and the screen gives no hint that the secret field was reset. Either keep the secret across recreation without putting it in the saved-state Bundle (for example in the ViewModel), or clear clientId too so the pair can't end up mismatched.",
+      "status": "open",
+      "scope": "android"
+    },
+    {
+      "severity": "minor",
+      "summary": "crates/app/src/main.rs:122: the top-bar error line and the CentralPanel placeholder (main.rs:128-129) now come from board_core::words::couldnt_refresh and no_board, but no test renders or pins them: crates/app/tests/board.rs covers only board_app::board, and crates/core/tests has no test for either new words function. The output matches the old inline strings today (REFRESH is 30 s, so it still reads 'within 30 s'). Because Android now shares these functions, a wording change made for the phone would also change the egui and wasm app's messages, and no test would catch it.",
+      "status": "open",
+      "scope": "web"
+    },
+    {
+      "severity": "minor",
+      "summary": "crates/core/src/settings.rs:60 (reached from the native app through board_core::read, read.rs:56): suppose someone runs the native egui app with BOARD_URL set to a LAN or other non-loopback http:// address (for example http://192.168.1.10:8080) and an Access token in the environment. Every read now fails. The app keeps showing 'Couldn't refresh from http://…: use an https:// address, so the Access token isn't sent in the clear' and never loads a board. Before this change it would have loaded. The message names the fix, so this is a deliberate guard. But local() only accepts localhost and 127.0.0.1, so a loopback address such as http://[::1]:8080 is refused the same way. The wasm build sends no headers and isn't affected.",
+      "status": "open",
+      "scope": "web"
+    }
+  ],
+  "decision": "Open the PR and advance to PR review",
+  "evidence": []
+}
