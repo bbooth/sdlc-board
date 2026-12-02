@@ -1,0 +1,97 @@
+{
+  "schema": 1,
+  "stage": "build",
+  "ticket": "TRU-40",
+  "round": 1,
+  "result": "pass",
+  "recorded_at": "2026-12-02T01:06:46.111Z",
+  "inputs": {
+    "branch": "fix/tru-40-app-key-installation",
+    "commit": "205c537"
+  },
+  "agent": {
+    "name": "check-build",
+    "kind": "deterministic"
+  },
+  "checks": [
+    {
+      "name": "branch",
+      "pass": true,
+      "detail": "fix/tru-40-app-key-installation"
+    },
+    {
+      "name": "has_changes",
+      "pass": true,
+      "detail": "7 files changed"
+    },
+    {
+      "name": "tests_changed",
+      "pass": true,
+      "detail": "1 test files changed with 2 code files"
+    },
+    {
+      "name": "sql_has_store_test",
+      "pass": true,
+      "detail": "No SQL changed"
+    },
+    {
+      "name": "migrations_paired",
+      "pass": true,
+      "detail": "0 new migrations, each with its down"
+    },
+    {
+      "name": "status_updated",
+      "pass": true,
+      "detail": "docs/STATUS.md changed"
+    },
+    {
+      "name": "size",
+      "pass": true,
+      "detail": "319 lines changed, counting 281 test lines at half; size M allows 800"
+    },
+    {
+      "name": "committed",
+      "pass": true,
+      "detail": "Clean at 205c537"
+    },
+    {
+      "name": "commands:cargo",
+      "pass": true,
+      "detail": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace"
+    },
+    {
+      "name": "no_blocking_findings",
+      "pass": true,
+      "detail": "5 findings, none blocking and open"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "status": "fixed",
+      "summary": "crates/setup/src/app.rs:275: one failed call in the recheck loop ended the whole wait, and a token was minted every tick. Fixed: a failed read is logged and retried until the deadline, and the installation token is minted once and replaced only after a failed read; test a_failed_read_while_rechecking_is_tried_again."
+    },
+    {
+      "severity": "minor",
+      "status": "fixed",
+      "summary": "crates/setup/src/app.rs:272: check_repos started a second 15 minute wait. Fixed: run() sets one deadline for GitHub's pages and the recheck."
+    },
+    {
+      "severity": "minor",
+      "status": "fixed",
+      "summary": "crates/setup/tests/app.rs:531,551: the AC-2 tests checked only the 400 status. Fixed: both check the page says \"That isn't this App's installation.\""
+    },
+    {
+      "severity": "minor",
+      "status": "fixed",
+      "summary": "crates/setup/tests/app.rs:436: the all-repositories test didn't check the settings link, and no test narrowed such an install during the wait. Fixed: it checks /settings/installations/77; test an_all_repositories_install_narrowed_during_the_wait_finishes_the_run."
+    },
+    {
+      "severity": "minor",
+      "status": "fixed",
+      "summary": "docs/STATUS.md:114: stated TRU-41's change as done. Fixed: it says agentic-sdlc#12 is in review and what it changes in TRU-34's step."
+    }
+  ],
+  "decision": "Advance to Verify",
+  "evidence": []
+}
