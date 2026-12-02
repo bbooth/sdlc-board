@@ -1,0 +1,114 @@
+{
+  "schema": 1,
+  "stage": "verify",
+  "ticket": "TRU-31",
+  "round": 1,
+  "result": "pass",
+  "recorded_at": "2026-12-02T04:43:03.762Z",
+  "inputs": {
+    "branch": "feat/tru-31-board-screen",
+    "commit": "cbe2a67",
+    "build_record": ".sdlc/records/TRU-31/build-1.json"
+  },
+  "agent": {
+    "name": "check-verify",
+    "kind": "deterministic"
+  },
+  "checks": [
+    {
+      "name": "build_passed",
+      "pass": true,
+      "detail": ".sdlc/records/TRU-31/build-1.json says pass at 5a54008"
+    },
+    {
+      "name": "same_code",
+      "pass": true,
+      "detail": "Only records changed since 5a54008"
+    },
+    {
+      "name": "committed",
+      "pass": true,
+      "detail": "Clean at cbe2a67"
+    },
+    {
+      "name": "verified_commit",
+      "pass": true,
+      "detail": "The verifier judged cbe2a67"
+    },
+    {
+      "name": "criteria_covered",
+      "pass": true,
+      "detail": "A verdict for each of AC-3, AC-4"
+    },
+    {
+      "name": "criteria_met",
+      "pass": true,
+      "detail": "Every criterion is met"
+    },
+    {
+      "name": "evidence",
+      "pass": true,
+      "detail": "10 pieces of evidence, each criterion observed running"
+    },
+    {
+      "name": "end_to_end",
+      "pass": true,
+      "detail": "Has e2e and browser evidence, which this diff needs"
+    },
+    {
+      "name": "tests_exist",
+      "pass": true,
+      "detail": "2 named tests are in the repo"
+    },
+    {
+      "name": "rerun:AC-3",
+      "pass": true,
+      "detail": "crates/ffi/tests/view.rs:the_app_s_tests_draw_a_snapshot_from_its_json passed: cargo test -p board-ffi --test view the_app_s_tests_draw_a_snapshot_from_its_json -- --exact"
+    },
+    {
+      "name": "rerun:AC-3",
+      "pass": true,
+      "detail": "crates/app/tests/board.rs:needs_you_is_listed_first_and_cards_show_their_gate_and_pr passed: cargo test -p board-app --test board needs_you_is_listed_first_and_cards_show_their_gate_and_pr -- --exact"
+    },
+    {
+      "name": "no_blocking_findings",
+      "pass": true,
+      "detail": "4 findings, none blocking and open"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "Ticket's end-to-end test plan: the phone check is to be \"recorded in the PR with screenshots\". The owner sent none, and the Android version on the phone wasn't restated. Either the PR records the check without screenshots and says so, or the owner supplies them."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "android/app/build.gradle.kts testLogging: CI logs only the exception format, so the CI log can't show that BoardScreenTest and InsetsTest ran and passed. Their only run is in CI. Logging passed and skipped events would make the CI log the evidence."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "android/app/src/test/kotlin/InsetsTest.kt: the board screen is checked only after saving https://board.example, so it holds just the placeholder or problem line. No loaded board, and no bottom-of-content check against the navigation bar. The save also starts a real network read from the unit test."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "crates/ffi/src/lib.rs:board_view_json exists only for the app's tests, but it ships in the production FFI and its generated Kotlin. It also moves serde_json from dev-dependencies to dependencies of board-ffi."
+    }
+  ],
+  "decision": "Advance to Adversarial review",
+  "evidence": [
+    "AC-3 owner https://linear.app/trulinc/issue/TRU-31#comment-a3216541: The owner installed the CI run 57 APK (5a54008), compared it side by side with the web build at https://board.trulinc.com, and reported: \"Phone and board match\".",
+    "AC-3 e2e native board-app at HEAD cbe2a67 (cargo build --locked -p board-app, own CARGO_TARGET_DIR under the scratchpad, since deleted) under Xvfb :97, BOARD_URL=http://127.0.0.1:8931, a local server returning crates/app/tests/fixtures/needs_you.json at /v1/snapshot; screenshots /tmp/claude-0/-home-user/b9a14602-e11e-55ec-a02e-dd34e26263d3/scratchpad/v31/native-1-board.png and native-2-server-gone.png: The server logged GET /v1/snapshot 200. The app drew 'Last refreshed: linear 6 s ago, github 10 min ago', the github stale line, 'Needs you (4)' with its 4 lines, 'Build (1)', TRU-8 bbooth/sdlc-board 'Plan round 1: pass', TRU-9 · PR review bbooth/booking 'Adversarial review round 2: pass' 'PR #4 checks pending', TRU-7 'PR #2 merged'. This is the same board the web build drew for this fixture. I stopped the server and waited past the 30 s refresh. The top bar then showed 'Couldn't refresh from http://127.0.0.1:8931: couldn't reach the board: io: Connection refused (os error 111)', and the whole board stayed on screen with its ages ticking (linear 1 min ago, github 11 min ago).",
+    "AC-3 browser web build (crates/app/web/build.sh) served with each shared fixture at /v1/snapshot, Playwright Chromium with swiftshader; screenshots in /tmp/claude-0/-home-user/b9a14602-e11e-55ec-a02e-dd34e26263d3/scratchpad/v31/web-needs-you.png, web-sub_tickets.png, web-rollouts.png: needs_you: 'Last refreshed: linear 4 s ago, github 10 min ago', the github stale line, 'Needs you (4)' with its 4 lines, 'Build (1)', TRU-8 bbooth/sdlc-board 'Plan round 1: pass', TRU-9 'Adversarial review round 2: pass' 'PR #4 checks pending', TRU-7 'PR #2 merged'. sub_tickets: 'Spec (0)', 'Build (1)', TRU-8 > TRU-9 · Verify > TRU-10 · Plan, nested. rollouts: 'web: step 2 of 5 at 20%, Paused, analysis Running', 'identity: step 1 of 3 at 0%, Aborted' in red. These are the strings BoardScreenTest asserts on Android.",
+    "AC-3 test crates/ffi/tests/view.rs:the_app_s_tests_draw_a_snapshot_from_its_json: PASS. FAILS (assert at view.rs:91) when board_view_json is changed to always return None in a scratch worktree",
+    "AC-3 test crates/app/tests/board.rs:needs_you_is_listed_first_and_cards_show_their_gate_and_pr: PASS. All 4 tests in board.rs pass with the snapshots moved to fixtures/*.json, whose contents match the old inline constants",
+    "AC-3 inspection CI run 57 (https://github.com/bbooth/sdlc-board/actions/runs/46791357336), android job 143154349732 log, head_sha 5a54008: `./gradlew :core:test :app:testDebugUnitTest :app:assembleRelease` executed (not from cache) and ended BUILD SUCCESSFUL. No per-test lines in the log",
+    "AC-3 inspection android/core: cargo build -p board-ffi --locked && ../gradlew test --offline: BoardTest: 6 tests, 0 failures. Regenerating board_ffi.kt with the config's command leaves no diff",
+    "AC-4 owner https://linear.app/trulinc/issue/TRU-31#comment-a3216541: On the CI run 57 APK, the owner answered three questions: whether anything is hidden under the status or navigation bar, whether the columns scroll when swiped sideways, and whether the Settings field being typed in stays visible above the keyboard. They answered \"yes on all 3\", and then confirmed the first: \"we are good, nothing is hidden\". So: nothing hidden under the bars, the columns scroll by touch, and the field stays above the keyboard. Android version not restated; no screenshots.",
+    "AC-4 inspection android/app/src/main/kotlin/com/trulinc/board/MainActivity.kt, Screens.kt, android/app/src/test/kotlin/InsetsTest.kt, BoardScreenTest.kt:theColumnsScrollByTouch: The insets handling and the tests as described in the notes",
+    "AC-4 inspection CI run 57 android job 143154349732: :app:testDebugUnitTest and :app:assembleRelease (targetSdk 35) succeeded at 5a54008"
+  ]
+}

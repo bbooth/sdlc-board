@@ -193,6 +193,13 @@ pub struct RolloutLine {
     pub failing: bool,
 }
 
+/// [`board_view`] of a snapshot's JSON, or null if it isn't one: lets the
+/// app's tests draw the snapshots the egui tests draw.
+#[uniffi::export]
+pub fn board_view_json(json: String, now: i64) -> Option<BoardView> {
+    serde_json::from_str(&json).ok().map(|s| board_view(&s, now))
+}
+
 /// The board as the app lays it out. `now` is the server's time in Unix seconds.
 pub fn board_view(snap: &Snapshot, now: i64) -> BoardView {
     let needs_you = &snap.needs_you;

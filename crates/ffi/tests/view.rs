@@ -2,7 +2,9 @@
 //! same snapshot and lines the egui render tests in crates/app check.
 
 use board_api::Snapshot;
-use board_ffi::{board_view, settings_problem, settings_trimmed, Link, RolloutLine, Settings, SubTicket};
+use board_ffi::{
+    board_view, board_view_json, settings_problem, settings_trimmed, Link, RolloutLine, Settings, SubTicket,
+};
 
 const NEEDS_YOU: &str = r#"{"generated_at": 1000, "sources": [{"name": "linear", "last_good": 1000, "last_error": null},
     {"name": "github", "last_good": 400, "last_error": "GitHub /repos/b/s/pulls: 403 rate limited"}],
@@ -81,4 +83,11 @@ fn settings_are_trimmed_and_checked_by_the_core() {
     );
     assert_eq!(settings_problem(s("", "", "")).as_deref(), Some("set the board's address"));
     assert_eq!(settings_problem(s("https://b", "id", "sec")), None);
+}
+
+#[test]
+fn the_app_s_tests_draw_a_snapshot_from_its_json() {
+    let snap: Snapshot = serde_json::from_str(NEEDS_YOU).unwrap();
+    assert_eq!(board_view_json(NEEDS_YOU.into(), 1000), Some(board_view(&snap, 1000)));
+    assert_eq!(board_view_json("not a snapshot".into(), 1000), None);
 }

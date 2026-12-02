@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "stage": "adversarial_review",
+  "ticket": "TRU-31",
+  "round": 1,
+  "result": "pass",
+  "recorded_at": "2026-12-02T04:46:02.037Z",
+  "inputs": {
+    "branch": "feat/tru-31-board-screen",
+    "commit": "96cb600",
+    "verify_record": ".sdlc/records/TRU-31/verify-1.json"
+  },
+  "agent": {
+    "name": "check-review",
+    "kind": "deterministic"
+  },
+  "checks": [
+    {
+      "name": "verify_passed",
+      "pass": true,
+      "detail": ".sdlc/records/TRU-31/verify-1.json says pass at cbe2a67"
+    },
+    {
+      "name": "same_code",
+      "pass": true,
+      "detail": "Only records changed since cbe2a67"
+    },
+    {
+      "name": "committed",
+      "pass": true,
+      "detail": "Clean at 96cb600"
+    },
+    {
+      "name": "reviewed_commit",
+      "pass": true,
+      "detail": "The reviewers read 96cb600"
+    },
+    {
+      "name": "scopes_covered",
+      "pass": true,
+      "detail": "Reviewed for security, operability, android, web"
+    },
+    {
+      "name": "findings_located",
+      "pass": true,
+      "detail": "1 findings, each at a file and line"
+    },
+    {
+      "name": "blocking_judged",
+      "pass": true,
+      "detail": "0 blocking findings, each judged"
+    },
+    {
+      "name": "no_blocking_findings",
+      "pass": true,
+      "detail": "0 blocking findings refuted, 1 minor carried to the PR"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "summary": "crates/ffi/src/lib.rs:199: board_view_json is only there for the tests, but it ships in the release library and APK, and it is why serde_json moved from dev-dependencies to normal dependencies in crates/ffi/Cargo.toml. It also throws away serde's error with `.ok()`. So when a fixture in crates/app/tests/fixtures/ stops parsing (say after a Snapshot field is renamed), BoardScreenTest.kt:38 fails at `!!` with a bare NullPointerException that gives no cause. Returning the parse error, or keeping the helper out of the shipped exports, would show what broke.",
+      "status": "open",
+      "scope": "android"
+    }
+  ],
+  "decision": "Open the PR and advance to PR review",
+  "evidence": []
+}

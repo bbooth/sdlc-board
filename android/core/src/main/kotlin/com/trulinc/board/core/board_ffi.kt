@@ -733,6 +733,8 @@ internal object IntegrityCheckingUniffiLib {
     }
 
     internal fun ensureInitialized() = Unit
+    external fun uniffi_board_ffi_checksum_func_board_view_json(
+    ): Int
     external fun uniffi_board_ffi_checksum_func_core_version(
     ): Int
     external fun uniffi_board_ffi_checksum_func_settings_load(
@@ -779,6 +781,8 @@ internal object UniffiLib {
     external fun uniffi_board_ffi_fn_method_board_refresh(`ptr`: Long,`asked`: Byte,`nowMs`: Long,uniffi_out_err: Pointer, 
     ): Byte
     external fun uniffi_board_ffi_fn_method_board_view(`ptr`: Long,`nowMs`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_board_ffi_fn_func_board_view_json(`json`: RustBuffer.ByValue,`now`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_board_ffi_fn_func_core_version(uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -909,6 +913,9 @@ private fun uniffiCheckContractApiVersion(lib: IntegrityCheckingUniffiLib) {
 }
 @Suppress("UNUSED_PARAMETER")
 private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
+    if ((lib.uniffi_board_ffi_checksum_func_board_view_json() and 0xFFFF) != 44210) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_board_ffi_checksum_func_core_version() and 0xFFFF) != 1233) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1133,6 +1140,29 @@ public object FfiConverterULong: FfiConverter<ULong, Long> {
 
     override fun write(value: ULong, buf: ByteBuffer) {
         buf.putLong(value.toLong())
+    }
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterLong: FfiConverter<Long, Long> {
+    override fun lift(value: Long): Long {
+        return value
+    }
+
+    override fun read(buf: ByteBuffer): Long {
+        return buf.getLong()
+    }
+
+    override fun lower(value: Long): Long {
+        return value
+    }
+
+    override fun allocationSize(value: Long) = 8UL
+
+    override fun write(value: Long, buf: ByteBuffer) {
+        buf.putLong(value)
     }
 }
 
@@ -2305,6 +2335,22 @@ public object FfiConverterSequenceTypeSubTicket: FfiConverterRustBuffer<List<Sub
         }
     }
 }
+        /**
+         * [`board_view`] of a snapshot's JSON, or null if it isn't one: lets the
+         * app's tests draw the snapshots the egui tests draw.
+         */ fun `boardViewJson`(`json`: kotlin.String, `now`: kotlin.Long): BoardView? {
+            return FfiConverterOptionalTypeBoardView.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_board_ffi_fn_func_board_view_json(
+    
+        
+        FfiConverterString.lower(`json`),
+        FfiConverterLong.lower(`now`),_status)
+}
+    )
+    }
+    
+
         /**
          * The version of the core the app was built with, e.g. "0.1.0".
          */ fun `coreVersion`(): kotlin.String {

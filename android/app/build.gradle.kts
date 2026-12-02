@@ -38,6 +38,8 @@ android {
             // The tests call the host build of board-ffi: `cargo build -p board-ffi` first.
             all {
                 it.systemProperty("jna.library.path", rootProject.file("../target/debug").absolutePath)
+                // The snapshots the egui render tests draw, for BoardScreenTest.
+                it.systemProperty("board.fixtures", rootProject.file("../crates/app/tests/fixtures").absolutePath)
                 // CI has only the log: show why a test failed, not just where.
                 it.testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
             }

@@ -1,0 +1,133 @@
+{
+  "schema": 1,
+  "stage": "build",
+  "ticket": "TRU-31",
+  "round": 1,
+  "result": "pass",
+  "recorded_at": "2026-12-02T02:09:52.945Z",
+  "inputs": {
+    "branch": "feat/tru-31-board-screen",
+    "commit": "5a54008"
+  },
+  "agent": {
+    "name": "check-build",
+    "kind": "deterministic"
+  },
+  "checks": [
+    {
+      "name": "branch",
+      "pass": true,
+      "detail": "feat/tru-31-board-screen"
+    },
+    {
+      "name": "has_changes",
+      "pass": true,
+      "detail": "30 files changed"
+    },
+    {
+      "name": "tests_changed",
+      "pass": true,
+      "detail": "12 test files changed with 9 code files"
+    },
+    {
+      "name": "sql_has_store_test",
+      "pass": true,
+      "detail": "No SQL changed"
+    },
+    {
+      "name": "migrations_paired",
+      "pass": true,
+      "detail": "0 new migrations, each with its down"
+    },
+    {
+      "name": "status_updated",
+      "pass": true,
+      "detail": "docs/STATUS.md changed"
+    },
+    {
+      "name": "size",
+      "pass": true,
+      "detail": "758 lines changed, counting 530 test lines at half; size M allows 800"
+    },
+    {
+      "name": "committed",
+      "pass": true,
+      "detail": "Clean at 5a54008"
+    },
+    {
+      "name": "commands:cargo",
+      "pass": true,
+      "detail": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace"
+    },
+    {
+      "name": "commands:android",
+      "pass": true,
+      "detail": "cargo build -p board-ffi && ../gradlew test"
+    },
+    {
+      "name": "no_blocking_findings",
+      "pass": true,
+      "detail": "8 findings, none blocking and open"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "blocking",
+      "status": "fixed",
+      "file": "android/app/src/test/kotlin/InsetsTest.kt",
+      "summary": "The keyboard check passed whatever the code did: the whole form fit above a 300 px keyboard on an 800 px screen",
+      "fix": "The test runs on a 480 dp screen, focuses the last field (the secret) and checks it scrolls up between the status bar and the keyboard"
+    },
+    {
+      "severity": "blocking",
+      "status": "fixed",
+      "file": "android/app/src/main/kotlin/com/trulinc/board/Screens.kt",
+      "summary": "imePadding() came after verticalScroll(), so the viewport didn't shrink and a focused field could stay under the keyboard",
+      "fix": "imePadding() comes before the scroll"
+    },
+    {
+      "severity": "blocking",
+      "status": "fixed",
+      "file": "android/app/src/main/kotlin/com/trulinc/board/BoardScreen.kt",
+      "summary": "runCatching around openUri swallowed the error",
+      "fix": "The failure is logged with the URL"
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "file": "android/app/src/test/kotlin/InsetsTest.kt",
+      "summary": "The board side of the insets test checks only the top row, not the columns' bottom against the navigation bar",
+      "fix": "Both screens get the same Scaffold padding, which the settings checks cover; the owner's phone check covers the board"
+    },
+    {
+      "severity": "minor",
+      "status": "fixed",
+      "file": "android/app/src/main/kotlin/com/trulinc/board/MainActivity.kt",
+      "summary": "Scaffold's insets were the system bars only, so a camera cutout in landscape could cover the top row",
+      "fix": "contentWindowInsets is safeDrawing without the IME"
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "file": "android/app/build.gradle.kts",
+      "summary": "AC-4 says 'the current SDK' while the app targets 35, and 36 is out",
+      "fix": "The approved plan says SDK 35 and behaviour on Android 15 is the same; moving to 36 is left for its own change"
+    },
+    {
+      "severity": "minor",
+      "status": "fixed",
+      "file": "android/app/src/main/kotlin/com/trulinc/board/BoardScreen.kt",
+      "summary": "Links had no role for TalkBack and a small touch target",
+      "fix": "Links carry Role.Button; touch size kept, so the cards stay compact"
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "file": "crates/ffi/src/lib.rs",
+      "summary": "board_view_json is test support but ships in the release library",
+      "fix": "The reviewer judged it acceptable; its doc comment says it is for the app's tests"
+    }
+  ],
+  "decision": "Advance to Verify",
+  "evidence": []
+}

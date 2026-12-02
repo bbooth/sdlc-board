@@ -1,0 +1,5 @@
+{"generated_at": 0, "sources": [], "columns": [{"stage": "Rollout", "tickets": [
+  {"id": "TRU-6", "title": "a", "url": "u", "repo": "r", "stage": "Rollout", "children": [], "rollouts": [
+    {"name": "web", "step": 2, "steps": 5, "weight": 20, "phase": "Paused", "analysis": "Running"},
+    {"name": "identity", "step": 1, "steps": 3, "weight": 0, "phase": "Aborted"}]},
+  {"id": "TRU-7", "title": "b", "url": "u", "repo": "r", "stage": "Rollout", "children": []}]}]}
