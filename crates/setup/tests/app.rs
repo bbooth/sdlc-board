@@ -469,6 +469,7 @@ fn an_install_on_all_repositories_is_called_out() {
     assert_ne!(r.code, 0, "{}", r.out);
     assert!(r.out.contains("installed on all repositories"), "{}", r.out);
     assert!(r.out.contains("/settings/installations/77"), "{}", r.out);
+    assert!(r.out.contains("keep only bbooth/booking, bbooth/sdlc-board"), "{}", r.out);
     assert!(r.out.contains("Only select repositories"), "{}", r.out);
     assert_no_leak(&r);
 }

@@ -342,7 +342,8 @@ fn check_repos(
         }
         let mut wrong = vec![];
         if all {
-            wrong.push("it's installed on all repositories".to_string());
+            // Its repo list is every repo the owner has; name what to keep.
+            wrong.push(format!("it's installed on all repositories, keep only {}", want.join(", ")));
         }
         if !add.is_empty() {
             wrong.push(format!("add {}", add.join(", ")));
