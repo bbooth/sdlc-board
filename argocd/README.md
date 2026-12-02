@@ -33,10 +33,13 @@ are the native app's `BOARD_ACCESS_CLIENT_ID` and `BOARD_ACCESS_CLIENT_SECRET`.
    It opens a local page that sends GitHub the App's settings (read-only
    Checks, Contents, Metadata and Pull requests, no webhook, only this
    account). Confirm **Create GitHub App**, then on the install page
-   choose **Only select repositories** and **Install**. It then makes the
-   installation cover exactly `deploy/values.yaml`'s `repos`, adding and
-   removing repos with your `gh` sign-in (if GitHub refuses, it says
-   which to choose on the App's settings page), and does step 4.4 itself.
+   choose **Only select repositories**, pick exactly the repos it names
+   (`deploy/values.yaml`'s `repos`) and **Install**. It checks the
+   installation with the App's own key and does step 4.4 itself. Then,
+   if the repos differ, it names what to add and remove on the App's
+   installation page and checks again until they match; stopping it
+   there loses nothing. `gh` is only used to check the new App is
+   yours.
    The App's key never leaves memory. Once `sdlc-board-tokens` has
    `GITHUB_APP_ID`, it changes nothing.
 

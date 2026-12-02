@@ -58,7 +58,7 @@ impl Settings {
     }
 
     /// The App's own JWT, issued a minute back in case the clocks disagree.
-    fn jwt(&self) -> jsonwebtoken::errors::Result<String> {
+    pub fn jwt(&self) -> jsonwebtoken::errors::Result<String> {
         let claims = serde_json::json!({ "iat": now() - 60, "exp": now() + 540, "iss": self.app_id.to_string() });
         encode(&Header::new(Algorithm::RS256), &claims, &self.key)
     }

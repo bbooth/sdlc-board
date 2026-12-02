@@ -9,7 +9,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   pr-review:
-    uses: bbooth/agentic-sdlc/.github/workflows/pr-review.yaml@4bf7cd9f96a7fedfb5fb5d489f937fca38d2242a
+    uses: bbooth/agentic-sdlc/.github/workflows/pr-review.yaml@46298f12ad11885bf56bd4bb7073ec00820bbdc9
     with:
-      sdlc-ref: 4bf7cd9f96a7fedfb5fb5d489f937fca38d2242a
+      sdlc-ref: 46298f12ad11885bf56bd4bb7073ec00820bbdc9
       runner: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
