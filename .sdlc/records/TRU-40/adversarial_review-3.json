@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "stage": "adversarial_review",
+  "ticket": "TRU-40",
+  "round": 3,
+  "result": "fail",
+  "recorded_at": "2026-12-02T02:20:26.283Z",
+  "inputs": {
+    "branch": "fix/tru-40-app-key-installation",
+    "commit": "cef2042",
+    "verify_record": ".sdlc/records/TRU-40/verify-3.json"
+  },
+  "agent": {
+    "name": "check-review",
+    "kind": "deterministic"
+  },
+  "checks": [
+    {
+      "name": "verify_passed",
+      "pass": true,
+      "detail": ".sdlc/records/TRU-40/verify-3.json says pass at 5b1ac79"
+    },
+    {
+      "name": "same_code",
+      "pass": true,
+      "detail": "Only records changed since 5b1ac79"
+    },
+    {
+      "name": "committed",
+      "pass": true,
+      "detail": "Clean at cef2042"
+    },
+    {
+      "name": "reviewed_commit",
+      "pass": true,
+      "detail": "The reviewers read cef2042"
+    },
+    {
+      "name": "scopes_covered",
+      "pass": true,
+      "detail": "Reviewed for security, operability"
+    },
+    {
+      "name": "findings_located",
+      "pass": true,
+      "detail": "4 findings, each at a file and line"
+    },
+    {
+      "name": "blocking_judged",
+      "pass": true,
+      "detail": "1 blocking findings, each judged"
+    },
+    {
+      "name": "no_blocking_findings",
+      "pass": false,
+      "detail": "1 stand: [operability] crates/setup/src/app.rs:306: In check_repos, if the installation goes away during the poll (the owner uninstalls it while fixing repos, so GET /app/installations/{id} returns 404 and own_installation gives NotOurs), the run exits with \"...it may have been uninstalled; run the setup again\". But install_key has already written GITHUB_APP_ID by then, so running the setup again only prints \"already set up... Nothing changed\" (lib.rs:119-129) and never reinstalls the App. The board is left with a key but no installation, and the advice doesn't fix it. The message should send the owner to install the existing App again at {web}/apps/{slug}/installations/new with the repos it names, not to run the setup again."
+    }
+  ],
+  "findings": [
+    {
+      "severity": "blocking",
+      "summary": "crates/setup/src/app.rs:306: In check_repos, if the installation goes away during the poll (the owner uninstalls it while fixing repos, so GET /app/installations/{id} returns 404 and own_installation gives NotOurs), the run exits with \"...it may have been uninstalled; run the setup again\". But install_key has already written GITHUB_APP_ID by then, so running the setup again only prints \"already set up... Nothing changed\" (lib.rs:119-129) and never reinstalls the App. The board is left with a key but no installation, and the advice doesn't fix it. The message should send the owner to install the existing App again at {web}/apps/{slug}/installations/new with the repos it names, not to run the setup again.",
+      "status": "open",
+      "scope": "operability",
+      "reason": "At 88533d0 the path is reachable. run() calls crate::install_key (app.rs:125) before check_repos (app.rs:131). own_installation (app.rs:405-418) maps a 404 on /app/installations/{id} to NotOurs, and app.rs:306 bails with \"run the setup again\". run() wraps that error and points to {web}/settings/installations/{installation}, which is the installation that no longer exists, then bails \"not finished\". A second run's first step, crate::is_set_up (app.rs:97, lib.rs already_set_up), sees GITHUB_APP_ID and returns \"already set up... Nothing changed\" with Ok, so nothing reinstalls the App. Nothing in the code points the owner to {web}/apps/{slug}/installations/new after the key is installed. The advice is wrong, and both links it gives are dead ends.",
+      "judged": "confirmed"
+    },
+    {
+      "severity": "minor",
+      "summary": "crates/setup/src/app.rs:233-246: Only Installation::Unknown (5xx, timeout, refused JWT) is retried before the single redirect is answered. A 404 counts as NotOurs and gets an immediate 400 \"That isn't this App's installation\". If GitHub briefly serves a stale read (404) of /app/installations/{id} right after the install redirect, the real installation is rejected, and the browser page doesn't say that reloading would re-check it. The wait then runs to the deadline, the key is never installed and the App has to be deleted. Retry a 404 too before rejecting it, or have the 400 page say to reload if this is the App just installed.",
+      "status": "open",
+      "scope": "operability"
+    },
+    {
+      "severity": "minor",
+      "summary": "crates/setup/src/app.rs:253: The check now holds the browser's /installed connection through up to CHECK_TRIES calls at the 30s CALL_TIMEOUT plus the poll sleeps (about 100s). After a verified Ours installation, `respond(...)?` returns any write error (for example, the browser already reset the connection) out of create_and_install. The run then aborts before install_key, and the in-memory key of a correctly installed App is lost. Ignore a failed write once the installation is confirmed (`let _ =`) instead of propagating it.",
+      "status": "open",
+      "scope": "operability"
+    },
+    {
+      "severity": "minor",
+      "summary": "crates/setup/src/app.rs:174: When redirects did reach /installed but every check came back Unknown (for example, GitHub keeps refusing the JWT because the local clock is more than 60s ahead), the deadline error still says \"nothing came back in N seconds... the App was created but not installed\". In fact it was installed and the check failed. Say what last failed (the last Unknown error) so the owner can fix the clock or network instead of only deleting the App and repeating the same failure.",
+      "status": "open",
+      "scope": "operability"
+    }
+  ],
+  "decision": "Back to Build: fix what stands, then Build, Verify and review again",
+  "evidence": []
+}

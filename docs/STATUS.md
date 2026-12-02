@@ -106,6 +106,13 @@
   `BOARD_SETUP_OPEN` and `BOARD_VALUES` point it elsewhere for tests.
   TRU-34 (agentic-sdlc#11): `onboard-project` adds a new repo to the
   App's installation and opens the `deploy/values.yaml` PR here.
+  Live on 2026-11-28 as App 5960870. TRU-39 fixed what that run found:
+  GitHub refuses `/user/installations` to a `gh` token, so `board-setup`
+  checks the installation with the App's JWT and reads its repos with an
+  installation token, naming the repos to pick and rechecking until they
+  match within the same wait (TRU-40; `BOARD_SETUP_WAIT_SECS` and
+  `BOARD_SETUP_POLL_MS` for tests). TRU-41 (agentic-sdlc#12, in review)
+  changes TRU-34's step the same way: the owner adds the repo on GitHub.
 
 ## Next
 

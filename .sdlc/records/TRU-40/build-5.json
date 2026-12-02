@@ -1,0 +1,165 @@
+{
+  "schema": 1,
+  "stage": "build",
+  "ticket": "TRU-40",
+  "round": 5,
+  "result": "pass",
+  "recorded_at": "2026-12-02T02:48:04.986Z",
+  "inputs": {
+    "branch": "fix/tru-40-app-key-installation",
+    "commit": "9123f07"
+  },
+  "agent": {
+    "name": "check-build",
+    "kind": "deterministic"
+  },
+  "checks": [
+    {
+      "name": "branch",
+      "pass": true,
+      "detail": "fix/tru-40-app-key-installation"
+    },
+    {
+      "name": "has_changes",
+      "pass": true,
+      "detail": "17 files changed"
+    },
+    {
+      "name": "tests_changed",
+      "pass": true,
+      "detail": "1 test files changed with 2 code files"
+    },
+    {
+      "name": "sql_has_store_test",
+      "pass": true,
+      "detail": "No SQL changed"
+    },
+    {
+      "name": "migrations_paired",
+      "pass": true,
+      "detail": "0 new migrations, each with its down"
+    },
+    {
+      "name": "status_updated",
+      "pass": true,
+      "detail": "docs/STATUS.md changed"
+    },
+    {
+      "name": "size",
+      "pass": true,
+      "detail": "525 lines changed, counting 384 test lines at half; size M allows 800"
+    },
+    {
+      "name": "committed",
+      "pass": true,
+      "detail": "Clean at 9123f07"
+    },
+    {
+      "name": "commands:cargo",
+      "pass": true,
+      "detail": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace"
+    },
+    {
+      "name": "no_blocking_findings",
+      "pass": true,
+      "detail": "18 findings, none blocking and open"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "blocking",
+      "status": "fixed",
+      "summary": "crates/setup/src/app.rs:226 (Adversarial review r1, operability): any error from own_installation was read as 'not this App's installation', so one 5xx or timeout lost GitHub's only redirect. Fixed: only a 404 or another App's ID means not ours; other errors are tried 3 times, then the browser gets 503 'reload this page' and the wait goes on; tests a_blip_while_checking_the_redirect_is_tried_again and when_github_keeps_failing_the_check_the_browser_is_told_to_reload."
+    },
+    {
+      "severity": "minor",
+      "status": "fixed",
+      "summary": "crates/setup/src/app.rs:337 (security): the installation token carried all the App's permissions. Fixed: it asks for metadata: read only; the stub records and the main test checks it."
+    },
+    {
+      "severity": "minor",
+      "status": "fixed",
+      "summary": "crates/setup/src/app.rs:295: 'trying again' repeated every poll. Fixed: said once per distinct error; a_failed_read_while_rechecking_is_tried_again checks it appears once over 3 failures."
+    },
+    {
+      "severity": "minor",
+      "status": "fixed",
+      "summary": "crates/setup/src/app.rs:112: a late redirect had no time left to fix the repos. Fixed: the recheck gets at least 2 minutes after the redirect. A rerun still stops at 'already set up'; the repos are then fixed on GitHub's page, which the board's 'isn't installed' log line flags."
+    },
+    {
+      "severity": "minor",
+      "status": "fixed",
+      "summary": "crates/setup/src/app.rs:42: BOARD_SETUP_POLL_MS had no lower bound. Fixed: at least 100 ms."
+    },
+    {
+      "severity": "minor",
+      "status": "fixed",
+      "summary": "crates/setup/src/app.rs:315 (Verify): an all-repositories install leaves out the remove list. Fixed: that list would be every repo the owner has, so the message names the repos to keep instead; an_install_on_all_repositories_is_called_out checks it."
+    },
+    {
+      "severity": "minor",
+      "status": "fixed",
+      "summary": "tests (Verify): the stub didn't pin the JWT's backdating or lifetime. Fixed: the stub requires iat at least 30 s back and exp - iat <= 600."
+    },
+    {
+      "severity": "blocking",
+      "status": "fixed",
+      "summary": "crates/setup/src/app.rs:124 (Adversarial review r2, operability): check_repos ran before install_key and could wait minutes with the key only in memory, so Ctrl-C orphaned the App with no advice. Fixed: the cluster step runs first, and the wait says how long it goes on and that stopping loses nothing; wrong_repos_are_named_and_fixing_them_during_the_wait_finishes_the_run checks the order and the wording."
+    },
+    {
+      "severity": "minor",
+      "status": "fixed",
+      "summary": "crates/setup/src/app.rs:308 (review r2): a 404 during the recheck was retried like a blip. Fixed: it ends the recheck saying the App may have been uninstalled; test an_installation_removed_during_the_recheck_ends_it."
+    },
+    {
+      "severity": "minor",
+      "status": "fixed",
+      "summary": "crates/setup/src/app.rs:461 (review r2): errors dropped GitHub's message, hiding a lasting 401. Fixed: the message (first 200 characters) is kept; when_github_keeps_failing_the_check_the_browser_is_told_to_reload checks it."
+    },
+    {
+      "severity": "minor",
+      "status": "fixed",
+      "summary": "crates/setup/src/app.rs:233 (review r2): /installed could hold the browser with no terminal output. Fixed: it prints 'Checking installation N with GitHub...' first."
+    },
+    {
+      "severity": "minor",
+      "status": "fixed",
+      "summary": "crates/setup/src/app.rs (Verify r2): 'The App is installed on exactly' printed after 'Done'. Now the cluster step's Done comes first by design and the repo line is the run's last word."
+    },
+    {
+      "severity": "blocking",
+      "status": "fixed",
+      "summary": "crates/setup/src/app.rs:306 (Adversarial review r3, operability): an installation that 404s during the recheck said 'run the setup again', but the key was already on the cluster so a rerun stops at 'already set up', and run() linked the dead settings page. Fixed: it names {web}/apps/{slug}/installations/new and the repos to pick; an_installation_removed_during_the_recheck_ends_it checks the link and that the dead one isn't given after."
+    },
+    {
+      "severity": "minor",
+      "status": "fixed",
+      "summary": "crates/setup/src/app.rs:253 (review r3): a reset browser connection after a confirmed installation aborted before install_key. Fixed: that answer's error is ignored."
+    },
+    {
+      "severity": "minor",
+      "status": "fixed",
+      "summary": "tests (Verify r3): no test made the token request fail. Fixed: a_failed_token_request_is_tried_again_without_showing_the_jwt."
+    },
+    {
+      "severity": "minor",
+      "status": "dismissed",
+      "reason": "GitHub's install redirect happens after the installation is created, and /app/installations/{id} reads it directly, not from a list or cache; a 404 there is GitHub saying the App can't see it. The 400 page is the forged-redirect case, where reloading wouldn't help.",
+      "summary": "crates/setup/src/app.rs:233-246 (review r3): a 404 right after the redirect isn't retried, and the 400 page doesn't say to reload."
+    },
+    {
+      "severity": "minor",
+      "status": "dismissed",
+      "reason": "Each Unknown is already printed as it happens ('Couldn't check installation N with GitHub (...): reload the browser tab'), with GitHub's message, so the last failure is on screen just above the deadline error.",
+      "summary": "crates/setup/src/app.rs:174 (review r3): when every check came back Unknown, the deadline error says 'nothing came back'."
+    },
+    {
+      "severity": "minor",
+      "status": "dismissed",
+      "reason": "By design since review r2: the key goes to the cluster first so an interrupted wait loses nothing; 'Done' is the cluster step's line and 'not finished' the run's, and the README says so.",
+      "summary": "Verify r3: 'Done' prints before 'not finished' on a failing run."
+    }
+  ],
+  "decision": "Advance to Verify",
+  "evidence": []
+}

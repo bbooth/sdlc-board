@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "stage": "adversarial_review",
+  "ticket": "TRU-40",
+  "round": 4,
+  "result": "pass",
+  "recorded_at": "2026-12-02T03:11:05.428Z",
+  "inputs": {
+    "branch": "fix/tru-40-app-key-installation",
+    "commit": "a6dbc68",
+    "verify_record": ".sdlc/records/TRU-40/verify-5.json"
+  },
+  "agent": {
+    "name": "check-review",
+    "kind": "deterministic"
+  },
+  "checks": [
+    {
+      "name": "verify_passed",
+      "pass": true,
+      "detail": ".sdlc/records/TRU-40/verify-5.json says pass at b018975"
+    },
+    {
+      "name": "same_code",
+      "pass": true,
+      "detail": "Only records changed since b018975"
+    },
+    {
+      "name": "committed",
+      "pass": true,
+      "detail": "Clean at a6dbc68"
+    },
+    {
+      "name": "reviewed_commit",
+      "pass": true,
+      "detail": "The reviewers read a6dbc68"
+    },
+    {
+      "name": "scopes_covered",
+      "pass": true,
+      "detail": "Reviewed for security, operability"
+    },
+    {
+      "name": "findings_located",
+      "pass": true,
+      "detail": "2 findings, each at a file and line"
+    },
+    {
+      "name": "blocking_judged",
+      "pass": true,
+      "detail": "0 blocking findings, each judged"
+    },
+    {
+      "name": "no_blocking_findings",
+      "pass": true,
+      "detail": "0 blocking findings refuted, 2 minor carried to the PR"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "summary": "crates/setup/src/app.rs:187: if every /installed check comes back Installation::Unknown (for example the owner's clock is more than 60s fast, so GitHub refuses the JWT whose iat is now-60 with a 401 each time; or GitHub keeps answering 5xx), the owner reloads until the wait runs out. The run then bails with \"nothing came back in N seconds; the App ... was created but not installed\". In fact a redirect did come back and the App is installed. The App's key, which exists only in memory, is lost even though the App was created and installed. The terminal's earlier \"Couldn't check installation\" lines give the cause, but the final message contradicts them. Saying \"installed but couldn't be checked\" when an Unknown was seen would make the ending match what happened.",
+      "status": "open",
+      "scope": "operability"
+    },
+    {
+      "severity": "minor",
+      "summary": "argocd/README.md:40: \"stopping it there loses nothing\" holds for the key, but the repos are never checked again. A rerun stops at is_set_up (GITHUB_APP_ID is already in sdlc-board-tokens) and never reaches check_repos. An owner who presses Ctrl-C during the recheck, or whose wait ends, and then forgets to fix the repos gets no further prompt from board-setup. The board will lack those repos with no setup-side reminder. The README could say the rerun won't check them, and where to fix them.",
+      "status": "open",
+      "scope": "operability"
+    }
+  ],
+  "decision": "Open the PR and advance to PR review",
+  "evidence": []
+}

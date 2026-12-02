@@ -1,0 +1,159 @@
+{
+  "schema": 1,
+  "stage": "verify",
+  "ticket": "TRU-40",
+  "round": 2,
+  "result": "pass",
+  "recorded_at": "2026-12-02T01:49:36.842Z",
+  "inputs": {
+    "branch": "fix/tru-40-app-key-installation",
+    "commit": "f1406fc",
+    "build_record": ".sdlc/records/TRU-40/build-3.json"
+  },
+  "agent": {
+    "name": "check-verify",
+    "kind": "deterministic"
+  },
+  "checks": [
+    {
+      "name": "build_passed",
+      "pass": true,
+      "detail": ".sdlc/records/TRU-40/build-3.json says pass at 0eca32f"
+    },
+    {
+      "name": "same_code",
+      "pass": true,
+      "detail": "Only records changed since 0eca32f"
+    },
+    {
+      "name": "committed",
+      "pass": true,
+      "detail": "Clean at f1406fc"
+    },
+    {
+      "name": "verified_commit",
+      "pass": true,
+      "detail": "The verifier judged f1406fc"
+    },
+    {
+      "name": "criteria_covered",
+      "pass": true,
+      "detail": "A verdict for each of AC-1, AC-2, AC-3, AC-4, AC-5"
+    },
+    {
+      "name": "criteria_met",
+      "pass": true,
+      "detail": "Every criterion is met"
+    },
+    {
+      "name": "evidence",
+      "pass": true,
+      "detail": "15 pieces of evidence, each criterion observed running"
+    },
+    {
+      "name": "end_to_end",
+      "pass": true,
+      "detail": "Has e2e evidence, which this diff needs"
+    },
+    {
+      "name": "tests_exist",
+      "pass": true,
+      "detail": "11 named tests are in the repo"
+    },
+    {
+      "name": "rerun:AC-1",
+      "pass": true,
+      "detail": "crates/setup/tests/app.rs:creates_a_read_only_private_app_and_hands_its_key_to_the_cluster passed: cargo test -p board-setup --test app creates_a_read_only_private_app_and_hands_its_key_to_the_cluster -- --exact"
+    },
+    {
+      "name": "rerun:AC-2",
+      "pass": true,
+      "detail": "crates/setup/tests/app.rs:a_redirect_naming_another_apps_installation_does_not_end_the_wait passed: cargo test -p board-setup --test app a_redirect_naming_another_apps_installation_does_not_end_the_wait -- --exact"
+    },
+    {
+      "name": "rerun:AC-2",
+      "pass": true,
+      "detail": "crates/setup/tests/app.rs:an_installation_of_another_app_keeps_the_wait_until_it_ends passed: cargo test -p board-setup --test app an_installation_of_another_app_keeps_the_wait_until_it_ends -- --exact"
+    },
+    {
+      "name": "rerun:AC-3",
+      "pass": true,
+      "detail": "crates/setup/tests/app.rs:the_repos_to_pick_are_named_before_the_install_page passed: cargo test -p board-setup --test app the_repos_to_pick_are_named_before_the_install_page -- --exact"
+    },
+    {
+      "name": "rerun:AC-3",
+      "pass": true,
+      "detail": "crates/setup/tests/app.rs:reads_the_boards_repos_from_the_charts_values passed: cargo test -p board-setup --test app reads_the_boards_repos_from_the_charts_values -- --exact"
+    },
+    {
+      "name": "rerun:AC-4",
+      "pass": true,
+      "detail": "crates/setup/tests/app.rs:wrong_repos_are_named_and_fixing_them_during_the_wait_finishes_the_run passed: cargo test -p board-setup --test app wrong_repos_are_named_and_fixing_them_during_the_wait_finishes_the_run -- --exact"
+    },
+    {
+      "name": "rerun:AC-4",
+      "pass": true,
+      "detail": "crates/setup/tests/app.rs:repos_left_wrong_still_reach_the_cluster_and_exit_non_zero passed: cargo test -p board-setup --test app repos_left_wrong_still_reach_the_cluster_and_exit_non_zero -- --exact"
+    },
+    {
+      "name": "rerun:AC-4",
+      "pass": true,
+      "detail": "crates/setup/tests/app.rs:an_install_on_all_repositories_is_called_out passed: cargo test -p board-setup --test app an_install_on_all_repositories_is_called_out -- --exact"
+    },
+    {
+      "name": "rerun:AC-4",
+      "pass": true,
+      "detail": "crates/setup/tests/app.rs:an_all_repositories_install_narrowed_during_the_wait_finishes_the_run passed: cargo test -p board-setup --test app an_all_repositories_install_narrowed_during_the_wait_finishes_the_run -- --exact"
+    },
+    {
+      "name": "rerun:AC-5",
+      "pass": true,
+      "detail": "crates/setup/tests/app.rs:a_failed_read_while_rechecking_is_tried_again passed: cargo test -p board-setup --test app a_failed_read_while_rechecking_is_tried_again -- --exact"
+    },
+    {
+      "name": "rerun:AC-5",
+      "pass": true,
+      "detail": "crates/setup/tests/app.rs:when_github_keeps_failing_the_check_the_browser_is_told_to_reload passed: cargo test -p board-setup --test app when_github_keeps_failing_the_check_the_browser_is_told_to_reload -- --exact"
+    },
+    {
+      "name": "no_blocking_findings",
+      "pass": true,
+      "detail": "3 findings, none blocking and open"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "crates/setup/src/app.rs run(): on success the last line is 'The App is installed on exactly: ...', printed after the cluster step's 'Done: the board reads GitHub as App 4242.' AC-1 says the run 'ends with \"Done\"'. Exit code 0 and the Done line are there, but Done is not the final line."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "Real github.com is unverified: the App JWT on GET /app/installations/{id}, the metadata-only installation token on /installation/repositories, and GitHub's 403 to a gh token on /user/installations. Only the stub was run; no real App, browser session or cluster was used. Left to the Outcome check."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "Not a code finding: the whole workspace passes cargo fmt --all --check, cargo clippy --workspace --all-targets -- -D warnings and cargo test --workspace (crates/setup/tests/app.rs: 17 passed). Origin/main was compared using its own target dir, because a target dir shared across worktrees reused a stale binary and passed falsely."
+    }
+  ],
+  "decision": "Advance to Adversarial review",
+  "evidence": [
+    "AC-1 test crates/setup/tests/app.rs:creates_a_read_only_private_app_and_hands_its_key_to_the_cluster: PASS at f1406fc: exit 0, user_installations == 0, bad_auth == 0, Done line and the key patched into sdlc-board-tokens. With the same test file against origin/main's app.rs (own target dir), it FAILS: the /installed redirect gets 'That isn't this App's installation' because the old code calls /user/installations and the stub answers 403.",
+    "AC-1 e2e scratch test: /installed before /created, bad installation_id values, then the real redirect (no-redirect client): /installed before the App exists: 404. installation_id 'abc', '', '-1' and missing: 400 each. Real id 77: 200, then exit 0 with no call to /user/installations.",
+    "AC-2 test crates/setup/tests/app.rs:a_redirect_naming_another_apps_installation_does_not_end_the_wait: PASS: installation 5 (404 to the App's JWT) gets 400 'That isn't this App's installation.', the terminal prints 'Ignored a redirect naming installation 5', and the real redirect then finishes with exit 0. FAILS on the origin/main code. Also FAILS when a 404 is mutated into 'unknown'.",
+    "AC-2 test crates/setup/tests/app.rs:an_installation_of_another_app_keeps_the_wait_until_it_ends: PASS: installation 77 with app_id 1 gets 400 and 'Ignored a redirect naming installation 77'. The wait runs out, the left-over App is named and the cluster is not patched. FAILS when the app_id check is removed (mutation). Hangs past 60s on the origin/main code.",
+    "AC-2 e2e scratch test: the same foreign installation (99) redirected twice, then the real one: Both requests got 400. 'Ignored a redirect naming installation 99' was printed twice and the following redirect to 77 finished the run with exit 0.",
+    "AC-3 test crates/setup/tests/app.rs:the_repos_to_pick_are_named_before_the_install_page: PASS: 'choose \"Only select repositories\" and pick exactly: bbooth/booking, bbooth/sdlc-board.' comes before 'installed as 77'. FAILS on the origin/main code, and FAILS when the line's wording is changed (mutation).",
+    "AC-3 test crates/setup/tests/app.rs:reads_the_boards_repos_from_the_charts_values: PASS: the real deploy/values.yaml gives [bbooth/booking, bbooth/sdlc-board].",
+    "AC-4 test crates/setup/tests/app.rs:wrong_repos_are_named_and_fixing_them_during_the_wait_finishes_the_run: PASS: prints 'add bbooth/sdlc-board; remove bbooth/private-notes' and the settings link /settings/installations/77 once, rechecks, and exits 0 after the stub's repos are fixed. FAILS on the origin/main code, and under each of these mutations: skipping the check, skipping the recheck, or leaving out the remove list.",
+    "AC-4 test crates/setup/tests/app.rs:repos_left_wrong_still_reach_the_cluster_and_exit_non_zero: PASS: exits non-zero with 'not finished' after the Done line from the cluster step. FAILS when the check is skipped (mutation).",
+    "AC-4 test crates/setup/tests/app.rs:an_install_on_all_repositories_is_called_out: PASS: prints 'installed on all repositories', 'keep only bbooth/booking, bbooth/sdlc-board' and the settings link, then exits non-zero. FAILS when repository_selection 'all' is ignored (mutation).",
+    "AC-4 test crates/setup/tests/app.rs:an_all_repositories_install_narrowed_during_the_wait_finishes_the_run: PASS: exit 0 after the stub flips to 'selected'. FAILS when the recheck is removed (mutation).",
+    "AC-4 e2e scratch tests: installed on none of the board's repos plus two others; repo names in a different case; repo reads failing 502 until the wait ends: Prints 'add bbooth/booking, bbooth/sdlc-board; remove bbooth/private-notes, bbooth/other', then exits non-zero with 'not finished' after Done. 'BBooth/Booking' and 'bbooth/SDLC-board' count as a match and the run exits 0. With reads failing, 'trying again' is printed once, the cluster step runs, and the run exits non-zero with 'not finished'.",
+    "AC-5 test crates/setup/tests/app.rs:a_failed_read_while_rechecking_is_tried_again: PASS. FAILS when call() puts the bearer token in its error (mutation): the installation token shows up in the 'Couldn't read' line.",
+    "AC-5 test crates/setup/tests/app.rs:when_github_keeps_failing_the_check_the_browser_is_told_to_reload: PASS. FAILS under the same mutation: the JWT shows up in the 'Couldn't check installation' line.",
+    "AC-5 e2e scratch failing runs (repos left wrong, reads failing to the end, foreign ids) checked with assert_no_leak: Every run passed the no-leak assertions, the failing ones included."
+  ]
+}
