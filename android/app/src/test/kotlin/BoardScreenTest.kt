@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.unit.Dp
@@ -81,7 +82,7 @@ class BoardScreenTest {
         compose.onNodeWithText("bbooth/booking").assertExists()
 
         compose.onNodeWithText("Merge: TRU-6 TRU-6: fields").performClick()
-        compose.onNodeWithText("PR #4 checks pending").performClick()
+        compose.onNodeWithText("PR #4 checks pending").performScrollTo().performClick()
         assertEquals(listOf("https://github.com/b/s/pull/1", "https://github.com/b/s/pull/4"), opened)
     }
 
