@@ -204,39 +204,41 @@ fn create_and_install(
         // A page that rebinds its own name to 127.0.0.1 still sends its name
         // as the Host, so only requests addressed to this port get answers.
         if req_host != host {
-            respond(&mut stream, 403, "Not addressed to the setup.")?;
+            respond(&mut stream, 403, "Not addressed to the setup.");
             continue;
         }
         match (path.as_str(), &app) {
             ("/", None) => {
                 let action = format!("{}/settings/apps/new?state={state}", env.web);
-                respond(&mut stream, 200, &form_page(&action, &manifest.to_string()))?;
+                respond(&mut stream, 200, &form_page(&action, &manifest.to_string()));
             }
             ("/created", None) => {
                 if param(&query, "state").as_deref() != Some(state.as_str()) {
-                    respond(&mut stream, 400, "This doesn't match the setup that's running.")?;
+                    respond(&mut stream, 400, "This doesn't match the setup that's running.");
                     continue;
                 }
                 let code = param(&query, "code").context("GitHub's redirect has no code")?;
                 let created = match convert(env, agent, &code, login) {
                     Ok(c) => c,
                     Err(e) => {
-                        respond(&mut stream, 502, "GitHub didn't create the App: see the terminal.")?;
+                        respond(&mut stream, 502, "GitHub didn't create the App: see the terminal.");
                         return Err(e.context("step: create the App from GitHub's code"));
                     }
                 };
                 // GitHub's install page can't be told which repos to tick.
                 writeln!(
                     out,
-                    "On GitHub's install page, choose \"Only select repositories\" and pick exactly: {}.",
+                    "On GitHub's install page ({}/apps/{}/installations/new), choose \"Only select repositories\" and pick exactly: {}.",
+                    env.web,
+                    created.slug,
                     repos.join(", ")
                 )?;
-                redirect(&mut stream, &format!("{}/apps/{}/installations/new", env.web, created.slug))?;
+                redirect(&mut stream, &format!("{}/apps/{}/installations/new", env.web, created.slug));
                 app = Some(created);
             }
             ("/installed", Some(created)) => {
                 let Some(id) = param(&query, "installation_id").and_then(|i| i.parse().ok()) else {
-                    respond(&mut stream, 400, "GitHub's redirect has no installation_id.")?;
+                    respond(&mut stream, 400, "GitHub's redirect has no installation_id.");
                     continue;
                 };
                 // The redirect carries no state: a stray request naming another
@@ -253,21 +255,20 @@ fn create_and_install(
                 match checked {
                     Installation::Ours(_) => {}
                     Installation::NotOurs(why) => {
-                        respond(&mut stream, 400, "That isn't this App's installation.")?;
+                        respond(&mut stream, 400, "That isn't this App's installation.");
                         writeln!(out, "Ignored a redirect naming installation {id}: {why}")?;
                         continue;
                     }
                     Installation::Unknown(e) => {
-                        respond(&mut stream, 503, "GitHub didn't answer the check: reload this page to try again.")?;
+                        respond(&mut stream, 503, "GitHub didn't answer the check: reload this page to try again.");
                         writeln!(out, "Couldn't check installation {id} with GitHub ({e:#}): reload the browser tab.")?;
                         continue;
                     }
                 }
-                // The browser going away mustn't stop the key reaching the cluster.
-                let _ = respond(&mut stream, 200, "Installed. You can close this tab and go back to the terminal.");
+                respond(&mut stream, 200, "Installed. You can close this tab and go back to the terminal.");
                 return Ok((app.take().expect("matched Some"), id));
             }
-            _ => respond(&mut stream, 404, "Not part of the setup.")?,
+            _ => respond(&mut stream, 404, "Not part of the setup."),
         }
     }
 }
@@ -539,19 +540,19 @@ fn param(query: &str, name: &str) -> Option<String> {
     query.split('&').find_map(|kv| kv.split_once('=').filter(|(k, _)| *k == name).map(|(_, v)| v.to_string()))
 }
 
-fn respond(stream: &mut TcpStream, status: u16, body: &str) -> anyhow::Result<()> {
+/// Best effort: a browser that hangs up early mustn't end the run, which may
+/// hold a key nothing else has.
+fn respond(stream: &mut TcpStream, status: u16, body: &str) {
     let page = format!("<!doctype html><meta charset=utf-8><title>board-setup</title><body>{body}</body>");
-    write!(
+    let _ = write!(
         stream,
         "HTTP/1.1 {status} OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{page}",
         page.len()
-    )?;
-    Ok(())
+    );
 }
 
-fn redirect(stream: &mut TcpStream, to: &str) -> anyhow::Result<()> {
-    write!(stream, "HTTP/1.1 302 Found\r\nLocation: {to}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")?;
-    Ok(())
+fn redirect(stream: &mut TcpStream, to: &str) {
+    let _ = write!(stream, "HTTP/1.1 302 Found\r\nLocation: {to}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
 }
 
 /// A form that posts the manifest to GitHub as soon as it loads.

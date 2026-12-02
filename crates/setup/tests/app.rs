@@ -698,3 +698,39 @@ fn a_failed_token_request_is_tried_again_without_showing_the_jwt() {
     assert!(r.out.contains("access_tokens") && r.out.contains("trying again"), "{}", r.out);
     assert_no_leak(&r);
 }
+
+#[test]
+fn a_browser_that_hangs_up_on_a_refused_redirect_does_not_end_the_run() {
+    let r = run(BOTH, "LINEAR_API_KEY\n", |url, web, _| {
+        let b = browser();
+        let step: ureq::Agent = ureq::Agent::config_builder()
+            .http_status_as_error(false)
+            .max_redirects(0)
+            .timeout_global(Some(Duration::from_secs(20)))
+            .build()
+            .into();
+        let page = b.get(url).call().unwrap().body_mut().read_to_string().unwrap();
+        let at = page.find("value=\"").unwrap() + 7;
+        let manifest = page[at..at + page[at..].find('"').unwrap()].replace("&quot;", "\"").replace("&amp;", "&");
+        let action = page.split("action=\"").nth(1).unwrap().split('"').next().unwrap().replace("&amp;", "&");
+        // GitHub's redirect back, followed by hand so the App exists but isn't installed yet.
+        let created = step.post(&action).send_form([("manifest", manifest.as_str())]).unwrap();
+        let created = created.headers()["location"].to_str().unwrap().to_string();
+        assert_eq!(step.get(&created).call().unwrap().status(), 302);
+        // A request naming another installation whose client hangs up at once.
+        let host = url.trim_start_matches("http://").trim_end_matches('/').to_string();
+        {
+            use std::io::Write;
+            let mut s = std::net::TcpStream::connect(&host).unwrap();
+            write!(s, "GET /installed?installation_id=5 HTTP/1.1\r\nHost: {host}\r\n\r\n").unwrap();
+            s.shutdown(std::net::Shutdown::Both).unwrap();
+        }
+        std::thread::sleep(Duration::from_millis(500));
+        // The real redirect still gets through.
+        let resp = b.get(format!("{web}/apps/sdlc-board-test/installations/new")).call().unwrap();
+        assert_eq!(resp.status(), 200);
+    });
+    assert_eq!(r.code, 0, "{}", r.out);
+    assert!(r.out.contains("Ignored a redirect naming installation 5"), "{}", r.out);
+    assert_no_leak(&r);
+}
