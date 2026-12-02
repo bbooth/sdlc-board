@@ -35,6 +35,10 @@ struct Rec {
     user_installations: usize,
     /// How many reads of the installation's repos answer 502 first.
     fail_reads: usize,
+    /// How many looks at the installation answer 502 first.
+    fail_checks: usize,
+    /// The permissions each installation token was asked for.
+    token_permissions: Vec<Value>,
     /// What the install page reports: (installation id, its App, its selection).
     installation: (u64, u64, &'static str),
     /// Who GitHub says owns the App it creates.
@@ -65,7 +69,12 @@ fn app_jwt_ok(rec: &Shared, headers: &HeaderMap) -> bool {
     let mut v = jsonwebtoken::Validation::new(jsonwebtoken::Algorithm::RS256);
     v.set_issuer(&["4242"]);
     v.set_required_spec_claims(&["exp", "iat", "iss"]);
-    let ok = jsonwebtoken::decode::<Value>(&bearer(headers), &key, &v).is_ok();
+    // Backdated for clock skew, and inside GitHub's ten-minute limit.
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs() as i64;
+    let ok = jsonwebtoken::decode::<Value>(&bearer(headers), &key, &v).is_ok_and(|t| {
+        let (iat, exp) = (t.claims["iat"].as_i64().unwrap_or(0), t.claims["exp"].as_i64().unwrap_or(0));
+        iat <= now - 30 && exp - iat <= 600
+    });
     if !ok {
         rec.lock().unwrap().bad_auth += 1;
     }
@@ -131,6 +140,13 @@ fn stub(rec: Shared) -> String {
                 if !app_jwt_ok(&rec, &headers) {
                     return StatusCode::UNAUTHORIZED.into_response();
                 }
+                {
+                    let mut r = rec.lock().unwrap();
+                    if r.fail_checks > 0 {
+                        r.fail_checks -= 1;
+                        return StatusCode::BAD_GATEWAY.into_response();
+                    }
+                }
                 let (mine, app_id, selection) = rec.lock().unwrap().installation;
                 // GitHub shows an App only its own installations.
                 if id != mine {
@@ -141,10 +157,12 @@ fn stub(rec: Shared) -> String {
         )
         .route(
             "/app/installations/{id}/access_tokens",
-            post(|State(rec): State<Shared>, headers: HeaderMap, Path(id): Path<u64>| async move {
+            post(|State(rec): State<Shared>, headers: HeaderMap, Path(id): Path<u64>, body: String| async move {
                 if !app_jwt_ok(&rec, &headers) || id != rec.lock().unwrap().installation.0 {
                     return StatusCode::UNAUTHORIZED.into_response();
                 }
+                let asked: Value = serde_json::from_str(&body).unwrap_or_default();
+                rec.lock().unwrap().token_permissions.push(asked["permissions"].clone());
                 (StatusCode::CREATED, Json(json!({ "token": INSTALLATION_TOKEN }))).into_response()
             }),
         )
@@ -376,6 +394,9 @@ fn creates_a_read_only_private_app_and_hands_its_key_to_the_cluster() {
     assert_eq!(rec.user_installations, 0, "called /user/installations");
     assert_eq!(rec.bad_auth, 0, "a call went out without the right credential");
     assert!(r.out.contains("The App is installed on exactly: bbooth/booking, bbooth/sdlc-board."), "{}", r.out);
+    // Listing repos needs nothing more than metadata.
+    assert!(!rec.token_permissions.is_empty());
+    assert!(rec.token_permissions.iter().all(|p| *p == json!({ "metadata": "read" })), "{:?}", rec.token_permissions);
     // The cluster got the stub's App, with its key on stdin.
     assert!(r.out.contains("Done: the board reads GitHub as App 4242"), "{}", r.out);
     let stdin: String = fs::read_dir(r.dir.path().join("rec"))
@@ -471,11 +492,11 @@ fn an_all_repositories_install_narrowed_during_the_wait_finishes_the_run() {
 #[test]
 fn a_failed_read_while_rechecking_is_tried_again() {
     let r = run(BOTH, "LINEAR_API_KEY\n", |url, _, rec| {
-        rec.lock().unwrap().fail_reads = 2;
+        rec.lock().unwrap().fail_reads = 3;
         confirm_on_github(url);
     });
     assert_eq!(r.code, 0, "{}", r.out);
-    assert!(r.out.contains("trying again"), "{}", r.out);
+    assert_eq!(r.out.matches("trying again").count(), 1, "the same failure was said on every check:\n{}", r.out);
     assert_no_leak(&r);
 }
 
@@ -593,5 +614,38 @@ fn an_installation_of_another_app_keeps_the_wait_until_it_ends() {
     assert!(r.out.contains("Ignored a redirect naming installation 77"), "{}", r.out);
     assert!(r.out.contains("delete it at"), "the left-over App isn't named:\n{}", r.out);
     assert!(!r.args.contains("patch"), "the cluster was changed");
+    assert_no_leak(&r);
+}
+
+#[test]
+fn a_blip_while_checking_the_redirect_is_tried_again() {
+    let r = run(BOTH, "LINEAR_API_KEY\n", |url, _, rec| {
+        rec.lock().unwrap().fail_checks = 2;
+        confirm_on_github(url);
+    });
+    assert_eq!(r.code, 0, "{}", r.out);
+    assert!(!r.out.contains("Ignored a redirect"), "a blip was taken for another App's installation:\n{}", r.out);
+    assert_no_leak(&r);
+}
+
+#[test]
+fn when_github_keeps_failing_the_check_the_browser_is_told_to_reload() {
+    let r = run(BOTH, "LINEAR_API_KEY\n", |url, _, rec| {
+        rec.lock().unwrap().fail_checks = 3;
+        let b = browser();
+        let page = b.get(url).call().unwrap().body_mut().read_to_string().unwrap();
+        let at = page.find("value=\"").unwrap() + 7;
+        let manifest = page[at..at + page[at..].find('"').unwrap()].replace("&quot;", "\"").replace("&amp;", "&");
+        let action = page.split("action=\"").nth(1).unwrap().split('"').next().unwrap().replace("&amp;", "&");
+        let mut resp = b.post(&action).send_form([("manifest", manifest.as_str())]).unwrap();
+        assert_eq!(resp.status(), 503);
+        assert!(resp.body_mut().read_to_string().unwrap().contains("reload this page"));
+        // Reloading the tab repeats GitHub's redirect.
+        let base = url.trim_end_matches('/');
+        let resp = b.get(format!("{base}/installed?installation_id=77&setup_action=install")).call().unwrap();
+        assert_eq!(resp.status(), 200);
+    });
+    assert_eq!(r.code, 0, "{}", r.out);
+    assert!(r.out.contains("Couldn't check installation 77") && !r.out.contains("Ignored a redirect"), "{}", r.out);
     assert_no_leak(&r);
 }

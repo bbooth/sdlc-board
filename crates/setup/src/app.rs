@@ -15,6 +15,12 @@ use std::time::{Duration, Instant};
 const BROWSER_WAIT: Duration = Duration::from_secs(15 * 60);
 /// How often the installation's repos are read again while they're wrong.
 const POLL: Duration = Duration::from_secs(5);
+const MIN_POLL: Duration = Duration::from_millis(100);
+/// A redirect late in the wait still leaves this long to fix the repos.
+const MIN_FIX: Duration = Duration::from_secs(120);
+/// Tries at checking the redirected installation before the browser is told
+/// to reload: GitHub redirects once, so a blip mustn't lose it.
+const CHECK_TRIES: u32 = 3;
 const CALL_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// Where GitHub and the owner's tools are; the environment overrides each,
@@ -39,7 +45,8 @@ impl Env {
             open: var("BOARD_SETUP_OPEN", "xdg-open"),
             values: var("BOARD_VALUES", concat!(env!("CARGO_MANIFEST_DIR"), "/../../deploy/values.yaml")),
             wait: var("BOARD_SETUP_WAIT_SECS", "").parse().map(Duration::from_secs).unwrap_or(BROWSER_WAIT),
-            poll: var("BOARD_SETUP_POLL_MS", "").parse().map(Duration::from_millis).unwrap_or(POLL),
+            // A floor, so a typo can't hammer GitHub.
+            poll: var("BOARD_SETUP_POLL_MS", "").parse().map(Duration::from_millis).unwrap_or(POLL).max(MIN_POLL),
         }
     }
 }
@@ -223,10 +230,26 @@ fn create_and_install(
                 };
                 // The redirect carries no state: a stray request naming another
                 // installation mustn't end the wait for the real one.
-                if let Err(e) = own_installation(env, agent, created, id) {
-                    respond(&mut stream, 400, "That isn't this App's installation.")?;
-                    writeln!(out, "Ignored a redirect naming installation {id}: {e:#}")?;
-                    continue;
+                let mut checked = own_installation(env, agent, created, id);
+                for _ in 1..CHECK_TRIES {
+                    if !matches!(checked, Installation::Unknown(_)) {
+                        break;
+                    }
+                    std::thread::sleep(env.poll);
+                    checked = own_installation(env, agent, created, id);
+                }
+                match checked {
+                    Installation::Ours(_) => {}
+                    Installation::NotOurs(why) => {
+                        respond(&mut stream, 400, "That isn't this App's installation.")?;
+                        writeln!(out, "Ignored a redirect naming installation {id}: {why}")?;
+                        continue;
+                    }
+                    Installation::Unknown(e) => {
+                        respond(&mut stream, 503, "GitHub didn't answer the check: reload this page to try again.")?;
+                        writeln!(out, "Couldn't check installation {id} with GitHub ({e:#}): reload the browser tab.")?;
+                        continue;
+                    }
                 }
                 respond(&mut stream, 200, "Installed. You can close this tab and go back to the terminal.")?;
                 return Ok((app.take().expect("matched Some"), id));
@@ -272,14 +295,19 @@ fn check_repos(
     deadline: Instant,
     out: &mut impl Write,
 ) -> anyhow::Result<()> {
-    let mut said = String::new();
+    let deadline = deadline.max(Instant::now() + env.wait.min(MIN_FIX));
+    let (mut said, mut failed) = (String::new(), String::new());
     // An installation token lasts an hour, longer than the wait.
     let mut token: Option<String> = None;
     loop {
         // A failed read is tried again on the next tick: the owner may still
         // be on GitHub's page.
         let read = (|| -> anyhow::Result<(bool, Vec<String>)> {
-            let found = own_installation(env, agent, app, installation)?;
+            let found = match own_installation(env, agent, app, installation) {
+                Installation::Ours(found) => found,
+                Installation::NotOurs(why) => bail!(why),
+                Installation::Unknown(e) => return Err(e),
+            };
             if token.is_none() {
                 token = Some(installation_token(env, agent, app, installation)?);
             }
@@ -290,9 +318,16 @@ fn check_repos(
             Ok((found["repository_selection"] == "all", have?))
         })();
         let (all, have) = match read {
-            Ok(r) => r,
+            Ok(r) => {
+                failed.clear();
+                r
+            }
             Err(e) if Instant::now() + env.poll <= deadline => {
-                writeln!(out, "Couldn't read the App's repos ({e:#}); trying again.")?;
+                let now = format!("{e:#}");
+                if now != failed {
+                    writeln!(out, "Couldn't read the App's repos ({now}); trying again.")?;
+                    failed = now;
+                }
                 std::thread::sleep(env.poll);
                 continue;
             }
@@ -332,9 +367,12 @@ fn check_repos(
     }
 }
 
-/// A short-lived token for reading the installation's repos.
+/// A short-lived token for reading the installation's repos, narrowed to
+/// metadata: listing repos needs nothing more.
 fn installation_token(env: &Env, agent: &ureq::Agent, app: &CreatedApp, installation: u64) -> anyhow::Result<String> {
-    let body = github(env, agent, &app_jwt(app)?, "POST", &format!("/app/installations/{installation}/access_tokens"))?;
+    let path = format!("/app/installations/{installation}/access_tokens");
+    let want = json!({ "permissions": { "metadata": "read" } });
+    let body = call(env, agent, &app_jwt(app)?, "POST", &path, Some(&want))?;
     Ok(body["token"].as_str().context("no installation token in GitHub's answer")?.to_string())
 }
 
@@ -352,15 +390,41 @@ fn installed_repos(env: &Env, agent: &ureq::Agent, token: &str) -> anyhow::Resul
     Ok(names)
 }
 
-/// Installation `id`, if it's this App's: GitHub only shows an App its own.
-fn own_installation(env: &Env, agent: &ureq::Agent, app: &CreatedApp, id: u64) -> anyhow::Result<Value> {
-    let found = github(env, agent, &app_jwt(app)?, "GET", &format!("/app/installations/{id}"))
-        .with_context(|| format!("installation {id} isn't one of {}'s", app.slug))?;
-    if found["app_id"].as_u64() != Some(app.id) {
-        bail!("installation {id} belongs to another App, not {}", app.slug);
-    }
-    Ok(found)
+enum Installation {
+    Ours(Value),
+    NotOurs(String),
+    /// GitHub didn't say either way: a 5xx, a timeout, a JWT it refused.
+    Unknown(anyhow::Error),
 }
+
+/// Whether installation `id` is this App's: GitHub shows an App only its own,
+/// so only a 404 or another App's ID says no.
+fn own_installation(env: &Env, agent: &ureq::Agent, app: &CreatedApp, id: u64) -> Installation {
+    let jwt = match app_jwt(app) {
+        Ok(j) => j,
+        Err(e) => return Installation::Unknown(e),
+    };
+    match github(env, agent, &jwt, "GET", &format!("/app/installations/{id}")) {
+        Ok(found) if found["app_id"].as_u64() == Some(app.id) => Installation::Ours(found),
+        Ok(_) => Installation::NotOurs(format!("installation {id} belongs to another App, not {}", app.slug)),
+        Err(e) if e.downcast_ref::<Status>().is_some_and(|s| s.0 == 404) => {
+            Installation::NotOurs(format!("GitHub doesn't show installation {id} to {}", app.slug))
+        }
+        Err(e) => Installation::Unknown(e),
+    }
+}
+
+/// A status GitHub answered with, kept so callers can tell a 404 from a blip.
+#[derive(Debug)]
+struct Status(u16, String);
+
+impl std::fmt::Display for Status {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}: GitHub answered {}", self.1, self.0)
+    }
+}
+
+impl std::error::Error for Status {}
 
 /// The App's own JWT, signed with the key GitHub just handed over.
 fn app_jwt(app: &CreatedApp) -> anyhow::Result<String> {
@@ -372,15 +436,28 @@ fn app_jwt(app: &CreatedApp) -> anyhow::Result<String> {
 /// One call to GitHub's API with a bearer token; `Null` for an empty answer.
 /// Errors name the call and the status, never the token.
 fn github(env: &Env, agent: &ureq::Agent, token: &str, method: &str, path: &str) -> anyhow::Result<Value> {
+    call(env, agent, token, method, path, None)
+}
+
+fn call(
+    env: &Env,
+    agent: &ureq::Agent,
+    token: &str,
+    method: &str,
+    path: &str,
+    json: Option<&Value>,
+) -> anyhow::Result<Value> {
     let req = ureq::http::Request::builder()
         .method(method)
         .uri(format!("{}{path}", env.api))
         .header("Accept", "application/vnd.github+json")
-        .header("Authorization", format!("Bearer {token}"))
-        .body(())?;
-    let mut resp = agent.run(req)?;
+        .header("Authorization", format!("Bearer {token}"));
+    let mut resp = match json {
+        Some(body) => agent.run(req.header("Content-Type", "application/json").body(serde_json::to_vec(body)?)?)?,
+        None => agent.run(req.body(())?)?,
+    };
     if !resp.status().is_success() {
-        bail!("{method} {path}: GitHub answered {}", resp.status());
+        return Err(Status(resp.status().as_u16(), format!("{method} {path}")).into());
     }
     let body = resp.body_mut().read_to_vec()?;
     Ok(if body.is_empty() { Value::Null } else { serde_json::from_slice(&body)? })
