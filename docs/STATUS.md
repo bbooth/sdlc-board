@@ -90,6 +90,23 @@
   `board-ffi` for arm64 phones, runs the tests and attaches a signed APK
   (`sdlc-board-apk`). `android/README.md` says how to build it.
 
+- TRU-33 (TRU-32's first task): `crates/setup` (`board-setup`, not in
+  the image) puts a GitHub App on the cluster:
+  `cargo run -p board-setup -- key --app-id ID < app.pem` checks the key,
+  patches `sdlc-board-tokens`, restarts the board, waits for it to sign in
+  as the App and then drops `GITHUB_TOKEN`; on a failure it takes the App
+  back out. The key travels on kubectl's stdin only. A Secret that already
+  has `GITHUB_APP_ID` is left alone. `KUBECTL` overrides the kubectl run.
+  TRU-35: `cargo run -p board-setup` creates the App first, through
+  GitHub's manifest flow (a local page on 127.0.0.1 posts the settings;
+  GitHub's redirect brings back the ID and key, then the install page's
+  redirect the installation), sets the installation to exactly
+  `deploy/values.yaml`'s repos with the owner's `gh` token, and hands the
+  key to the cluster step. `GITHUB_WEB`, `GITHUB_API`, `GH`,
+  `BOARD_SETUP_OPEN` and `BOARD_VALUES` point it elsewhere for tests.
+  TRU-34 (agentic-sdlc#11): `onboard-project` adds a new repo to the
+  App's installation and opens the `deploy/values.yaml` PR here.
+
 - TRU-30: the Android app asks for the board's address and Access
   service token on first start (each field takes a paste; Settings
   changes them later), saves them trimmed as `settings.json` in
@@ -101,3 +118,5 @@
 ## Next
 
 - TRU-13 (Android): TRU-31 (the board screen).
+- TRU-32 (GitHub App setup): the owner's first run of `board-setup`
+  (its Outcome, and TRU-19's).
