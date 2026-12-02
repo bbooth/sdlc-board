@@ -144,7 +144,7 @@ fn stub(rec: Shared) -> String {
                     let mut r = rec.lock().unwrap();
                     if r.fail_checks > 0 {
                         r.fail_checks -= 1;
-                        return StatusCode::BAD_GATEWAY.into_response();
+                        return (StatusCode::BAD_GATEWAY, Json(json!({ "message": "Server Error" }))).into_response();
                     }
                 }
                 let (mine, app_id, selection) = rec.lock().unwrap().installation;
@@ -438,6 +438,10 @@ fn wrong_repos_are_named_and_fixing_them_during_the_wait_finishes_the_run() {
     assert!(r.out.contains("/settings/installations/77"), "{}", r.out);
     assert!(r.out.contains("add bbooth/sdlc-board; remove bbooth/private-notes"), "{}", r.out);
     assert_eq!(r.out.matches("need changing").count(), 1, "said the same thing on every check:\n{}", r.out);
+    // The key reached the cluster before the wait, so stopping it loses nothing.
+    let (done, wait) = (r.out.find("Done: the board reads GitHub").unwrap(), r.out.find("need changing").unwrap());
+    assert!(done < wait, "the key waited on the repos:\n{}", r.out);
+    assert!(r.out.contains("stopping now loses nothing"), "{}", r.out);
     assert!(r.out.contains("The App is installed on exactly"), "{}", r.out);
     assert_no_leak(&r);
 }
@@ -648,5 +652,24 @@ fn when_github_keeps_failing_the_check_the_browser_is_told_to_reload() {
     });
     assert_eq!(r.code, 0, "{}", r.out);
     assert!(r.out.contains("Couldn't check installation 77") && !r.out.contains("Ignored a redirect"), "{}", r.out);
+    // GitHub's own message comes through, so a lasting failure can be told apart.
+    assert!(r.out.contains("Server Error"), "{}", r.out);
+    assert_no_leak(&r);
+}
+
+#[test]
+fn an_installation_removed_during_the_recheck_ends_it() {
+    let r = run(&[(1, "bbooth/booking")], "LINEAR_API_KEY\n", |url, _, rec| {
+        confirm_on_github(url);
+        // The owner uninstalls the App instead of fixing its repos.
+        let rec = rec.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_secs(1));
+            rec.lock().unwrap().installation.0 = 78;
+        });
+    });
+    assert_ne!(r.code, 0, "{}", r.out);
+    assert!(r.out.contains("may have been uninstalled"), "{}", r.out);
+    assert!(r.out.contains("Done: the board reads GitHub as App 4242"), "{}", r.out);
     assert_no_leak(&r);
 }

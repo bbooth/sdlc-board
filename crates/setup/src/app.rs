@@ -119,27 +119,25 @@ pub fn run(env: &Env, out: &mut impl Write) -> anyhow::Result<()> {
     let deadline = Instant::now() + env.wait;
     let (app, installation) = create_and_install(env, &agent, &login, &repos, deadline, out)?;
     writeln!(out, "Created the GitHub App {} (ID {}), installed as {installation}.", app.slug, app.id)?;
-    // The board still works for the repos it's on, so the cluster step runs
-    // either way; the run only counts as done with both.
-    let matched = check_repos(env, &agent, &app, installation, &repos, deadline, out);
-    if let Err(e) = &matched {
-        writeln!(
-            out,
-            "The App's repos aren't right yet ({e:#}). Choose \"Only select repositories\" and exactly {} at {}/settings/installations/{installation}.",
-            repos.join(", "),
-            env.web
-        )?;
-    }
+    // The key goes to the cluster first: it exists only in memory, so an
+    // interrupted wait for the repos mustn't lose it. The board works for
+    // the repos it's on meanwhile; the run only counts as done with both.
     crate::install_key(&crate::Kubectl::from_env(&app.pem), &app.id.to_string(), &app.pem, out).with_context(|| {
         format!(
             "the App {} exists on GitHub but its key is gone with this run: delete it at {}/settings/apps/{} before running again",
             app.slug, env.web, app.slug
         )
     })?;
-    match matched {
-        Ok(()) => writeln!(out, "The App is installed on exactly: {}.", repos.join(", "))?,
-        Err(_) => bail!("not finished: the App's repos still need setting, as above"),
+    if let Err(e) = check_repos(env, &agent, &app, installation, &repos, deadline, out) {
+        writeln!(
+            out,
+            "The App's repos aren't right yet ({e:#}). Choose \"Only select repositories\" and exactly {} at {}/settings/installations/{installation}.",
+            repos.join(", "),
+            env.web
+        )?;
+        bail!("not finished: the App's repos still need setting, as above");
     }
+    writeln!(out, "The App is installed on exactly: {}.", repos.join(", "))?;
     Ok(())
 }
 
@@ -230,6 +228,7 @@ fn create_and_install(
                 };
                 // The redirect carries no state: a stray request naming another
                 // installation mustn't end the wait for the real one.
+                writeln!(out, "Checking installation {id} with GitHub...")?;
                 let mut checked = own_installation(env, agent, created, id);
                 for _ in 1..CHECK_TRIES {
                     if !matches!(checked, Installation::Unknown(_)) {
@@ -301,13 +300,14 @@ fn check_repos(
     let mut token: Option<String> = None;
     loop {
         // A failed read is tried again on the next tick: the owner may still
-        // be on GitHub's page.
+        // be on GitHub's page. An installation that's gone stays gone.
+        let found = match own_installation(env, agent, app, installation) {
+            Installation::Ours(found) => Ok(found),
+            Installation::NotOurs(why) => bail!("{why}: it may have been uninstalled; run the setup again"),
+            Installation::Unknown(e) => Err(e),
+        };
         let read = (|| -> anyhow::Result<(bool, Vec<String>)> {
-            let found = match own_installation(env, agent, app, installation) {
-                Installation::Ours(found) => found,
-                Installation::NotOurs(why) => bail!(why),
-                Installation::Unknown(e) => return Err(e),
-            };
+            let found = found?;
             if token.is_none() {
                 token = Some(installation_token(env, agent, app, installation)?);
             }
@@ -352,14 +352,16 @@ fn check_repos(
             wrong.push(format!("remove {}", remove.join(", ")));
         }
         let now = format!(
-            "The App's repos need changing at {}/settings/installations/{installation}: {}. Choose \"Only select repositories\"; this checks again every {} seconds.",
+            "The App's repos need changing at {}/settings/installations/{installation}: {}. Choose \"Only select repositories\"; this checks again every {} seconds for up to {} more seconds. The key is already on the cluster, so stopping now loses nothing.",
             env.web,
             wrong.join("; "),
-            env.poll.as_secs_f32()
+            env.poll.as_secs_f32(),
+            deadline.saturating_duration_since(Instant::now()).as_secs()
         );
-        if now != said {
+        // Said again only when what's wrong changes, not as the time runs down.
+        if wrong.join("; ") != said {
             writeln!(out, "{now}")?;
-            said = now;
+            said = wrong.join("; ");
         }
         if Instant::now() + env.poll > deadline {
             bail!(if all { "the App was installed on all repositories" } else { "the App's repos still differ" });
@@ -458,7 +460,13 @@ fn call(
         None => agent.run(req.body(())?)?,
     };
     if !resp.status().is_success() {
-        return Err(Status(resp.status().as_u16(), format!("{method} {path}")).into());
+        let code = resp.status().as_u16();
+        // GitHub's own words, e.g. why a JWT was refused; they never echo the token.
+        let said: Value =
+            resp.body_mut().read_to_vec().ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+        let why: String = said["message"].as_str().unwrap_or_default().chars().take(200).collect();
+        let call = if why.is_empty() { format!("{method} {path}") } else { format!("{method} {path} ({why})") };
+        return Err(Status(code, call).into());
     }
     let body = resp.body_mut().read_to_vec()?;
     Ok(if body.is_empty() { Value::Null } else { serde_json::from_slice(&body)? })
