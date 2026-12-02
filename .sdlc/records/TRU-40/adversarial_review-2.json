@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "stage": "adversarial_review",
+  "ticket": "TRU-40",
+  "round": 2,
+  "result": "fail",
+  "recorded_at": "2026-12-02T01:51:50.705Z",
+  "inputs": {
+    "branch": "fix/tru-40-app-key-installation",
+    "commit": "42f1ce7",
+    "verify_record": ".sdlc/records/TRU-40/verify-2.json"
+  },
+  "agent": {
+    "name": "check-review",
+    "kind": "deterministic"
+  },
+  "checks": [
+    {
+      "name": "verify_passed",
+      "pass": true,
+      "detail": ".sdlc/records/TRU-40/verify-2.json says pass at f1406fc"
+    },
+    {
+      "name": "same_code",
+      "pass": true,
+      "detail": "Only records changed since f1406fc"
+    },
+    {
+      "name": "committed",
+      "pass": true,
+      "detail": "Clean at 42f1ce7"
+    },
+    {
+      "name": "reviewed_commit",
+      "pass": true,
+      "detail": "The reviewers read 42f1ce7"
+    },
+    {
+      "name": "scopes_covered",
+      "pass": true,
+      "detail": "Reviewed for security, operability"
+    },
+    {
+      "name": "findings_located",
+      "pass": true,
+      "detail": "4 findings, each at a file and line"
+    },
+    {
+      "name": "blocking_judged",
+      "pass": true,
+      "detail": "1 blocking findings, each judged"
+    },
+    {
+      "name": "no_blocking_findings",
+      "pass": false,
+      "detail": "1 stand: [operability] crates/setup/src/app.rs:124: check_repos now runs before install_key (line 133) and can keep polling for up to the full BOARD_SETUP_WAIT (15 min by default, at least 120 s after a late redirect), while the App's key exists only in this process's memory. The terminal says only that it 'checks again every 5 seconds' (line 354). It doesn't say how long it will wait, and it doesn't say the key isn't saved yet. Sequence: the owner installs on the wrong repos, sees the repeating 'need changing' line, decides to fix it later and presses Ctrl-C (or the SSH session or terminal closes). Then install_key never runs, the key is gone, and the App is orphaned on GitHub. Nothing prints the 'delete it at …/settings/apps/<slug>' advice that the other key-loss paths give (lines 135, 171). Before this change match_repos returned within seconds, so this window is new. Fix one of two ways. Either install the key before the long recheck, or name the deadline and say that interrupting loses the key and the App must be deleted."
+    }
+  ],
+  "findings": [
+    {
+      "severity": "blocking",
+      "summary": "crates/setup/src/app.rs:124: check_repos now runs before install_key (line 133) and can keep polling for up to the full BOARD_SETUP_WAIT (15 min by default, at least 120 s after a late redirect), while the App's key exists only in this process's memory. The terminal says only that it 'checks again every 5 seconds' (line 354). It doesn't say how long it will wait, and it doesn't say the key isn't saved yet. Sequence: the owner installs on the wrong repos, sees the repeating 'need changing' line, decides to fix it later and presses Ctrl-C (or the SSH session or terminal closes). Then install_key never runs, the key is gone, and the App is orphaned on GitHub. Nothing prints the 'delete it at …/settings/apps/<slug>' advice that the other key-loss paths give (lines 135, 171). Before this change match_repos returned within seconds, so this window is new. Fix one of two ways. Either install the key before the long recheck, or name the deadline and say that interrupting loses the key and the App must be deleted.",
+      "status": "open",
+      "scope": "operability",
+      "reason": "At 0eca32f, run() calls check_repos (app.rs:124) before crate::install_key (app.rs:133). check_repos loops with sleep(env.poll) until the repos match or until deadline.max(now + min(wait, MIN_FIX=120s)), where the deadline is BROWSER_WAIT (15*60 s) unless BOARD_SETUP_WAIT_SECS sets it. The only message is the 'need changing ... checks again every N seconds' line (app.rs ~354). It gives no deadline and no warning that the key isn't saved. The crate has no signal handling (no ctrlc/SIGINT in crates/setup), so an interrupt skips install_key and the delete-the-App advice. On origin/main, match_repos also ran before install_key (app.rs:108 vs 117), but it was a one-pass sequence of HTTP calls (list /user/installations, list repos, PUT/DELETE each) with no loop or sleep, bounded only by CALL_TIMEOUT per call. So the minutes-long, owner-waiting window really is new to this change. Interrupting during the old window was technically possible but brief, and no prompt invited it.",
+      "judged": "confirmed"
+    },
+    {
+      "severity": "minor",
+      "summary": "crates/setup/src/app.rs:308: in check_repos, a NotOurs answer (a 404 on GET /app/installations/{id}) is retried like a blip. Sequence: the owner uninstalls the App to redo it with 'Only select repositories', which gives a new installation ID. The tool then prints 'Couldn't read the App's repos (GitHub doesn't show installation N …); trying again.' and polls the dead ID until the deadline. The new install's redirect hits a listener that's already closed. The run ends 'not finished', and line 128 points at the dead installation's settings link, even though the new installation may be exactly right (the server finds installations per repo). Fix: say the installation is gone and what to do, or stop retrying a 404 there.",
+      "status": "open",
+      "scope": "operability"
+    },
+    {
+      "severity": "minor",
+      "summary": "crates/setup/src/app.rs:461: the Status error keeps only the method, path and status code and drops GitHub's response body. So a 401 on the App JWT (for example, the local clock ahead of GitHub's, which rejects iat), a 403 rate limit or a 422 on access_tokens shows up as just 'GitHub answered 401'. In create_and_install such a permanent 401 counts as Unknown: the browser is told to 'reload this page to try again' (line 249) every time, and the run finally bails with 'nothing came back in N seconds' (line 176), though the redirect did come back. Fix: include GitHub's 'message' field, which holds no secret, in the error, and word the timeout for the case where the redirect arrived but couldn't be checked.",
+      "status": "open",
+      "scope": "operability"
+    },
+    {
+      "severity": "minor",
+      "summary": "crates/setup/src/app.rs:233: the /installed handler holds the browser's connection open while it tries own_installation up to CHECK_TRIES=3 times. Each try can take up to CALL_TIMEOUT (30 s), with an env.poll sleep between tries, so up to about 100 s pass with no response and no terminal output. Meanwhile the owner sees a spinning tab and a silent terminal. Fix: print 'Checking installation N with GitHub…' before the first try, so a slow GitHub can be told apart from a hang.",
+      "status": "open",
+      "scope": "operability"
+    }
+  ],
+  "decision": "Back to Build: fix what stands, then Build, Verify and review again",
+  "evidence": []
+}

@@ -728,6 +728,7 @@ dependencies = [
  "anyhow",
  "axum",
  "board-server",
+ "jsonwebtoken",
  "serde_json",
  "tempfile",
  "tokio",
