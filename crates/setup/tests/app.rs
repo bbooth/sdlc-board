@@ -33,6 +33,8 @@ struct Rec {
     bad_auth: usize,
     /// Calls to /user/installations, which GitHub refuses to a gh sign-in.
     user_installations: usize,
+    /// How many reads of the installation's repos answer 502 first.
+    fail_reads: usize,
     /// What the install page reports: (installation id, its App, its selection).
     installation: (u64, u64, &'static str),
     /// Who GitHub says owns the App it creates.
@@ -152,6 +154,13 @@ fn stub(rec: Shared) -> String {
                 if bearer(&headers) != INSTALLATION_TOKEN {
                     rec.lock().unwrap().bad_auth += 1;
                     return StatusCode::UNAUTHORIZED.into_response();
+                }
+                {
+                    let mut r = rec.lock().unwrap();
+                    if r.fail_reads > 0 {
+                        r.fail_reads -= 1;
+                        return StatusCode::BAD_GATEWAY.into_response();
+                    }
                 }
                 let repos: Vec<Value> =
                     rec.lock().unwrap().installed.iter().map(|(id, n)| json!({ "id": id, "full_name": n })).collect();
@@ -438,7 +447,35 @@ fn an_install_on_all_repositories_is_called_out() {
         run_full(BOTH, "LINEAR_API_KEY\n", false, (77, 4242, "all"), "bbooth", "2", |url, _, _| confirm_on_github(url));
     assert_ne!(r.code, 0, "{}", r.out);
     assert!(r.out.contains("installed on all repositories"), "{}", r.out);
+    assert!(r.out.contains("/settings/installations/77"), "{}", r.out);
     assert!(r.out.contains("Only select repositories"), "{}", r.out);
+    assert_no_leak(&r);
+}
+
+#[test]
+fn an_all_repositories_install_narrowed_during_the_wait_finishes_the_run() {
+    let r = run_with(BOTH, "LINEAR_API_KEY\n", false, (77, 4242, "all"), |url, _, rec| {
+        confirm_on_github(url);
+        let rec = rec.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_secs(1));
+            rec.lock().unwrap().installation.2 = "selected";
+        });
+    });
+    assert_eq!(r.code, 0, "{}", r.out);
+    assert!(r.out.contains("installed on all repositories"), "{}", r.out);
+    assert!(r.out.contains("The App is installed on exactly"), "{}", r.out);
+    assert_no_leak(&r);
+}
+
+#[test]
+fn a_failed_read_while_rechecking_is_tried_again() {
+    let r = run(BOTH, "LINEAR_API_KEY\n", |url, _, rec| {
+        rec.lock().unwrap().fail_reads = 2;
+        confirm_on_github(url);
+    });
+    assert_eq!(r.code, 0, "{}", r.out);
+    assert!(r.out.contains("trying again"), "{}", r.out);
     assert_no_leak(&r);
 }
 
@@ -527,8 +564,9 @@ fn a_redirect_naming_another_apps_installation_does_not_end_the_wait() {
             "{web}/settings/apps/new?state={}",
             page.split("state=").nth(1).unwrap().split('"').next().unwrap()
         );
-        let resp = b.post(&action).send_form([("manifest", manifest.as_str())]).unwrap();
+        let mut resp = b.post(&action).send_form([("manifest", manifest.as_str())]).unwrap();
         assert_eq!(resp.status(), 400, "installation 5 was taken as this App's");
+        assert!(resp.body_mut().read_to_string().unwrap().contains("That isn't this App's installation."));
         // The real redirect still gets through.
         let resp = b.get(format!("{web}/apps/sdlc-board-test/installations/new")).call().unwrap();
         assert_eq!(resp.status(), 200);
@@ -547,8 +585,9 @@ fn an_installation_of_another_app_keeps_the_wait_until_it_ends() {
         let at = page.find("value=\"").unwrap() + 7;
         let manifest = page[at..at + page[at..].find('"').unwrap()].replace("&quot;", "\"").replace("&amp;", "&");
         let action = page.split("action=\"").nth(1).unwrap().split('"').next().unwrap().replace("&amp;", "&");
-        let resp = b.post(&action).send_form([("manifest", manifest.as_str())]).unwrap();
+        let mut resp = b.post(&action).send_form([("manifest", manifest.as_str())]).unwrap();
         assert_eq!(resp.status(), 400, "another App's installation was taken");
+        assert!(resp.body_mut().read_to_string().unwrap().contains("That isn't this App's installation."));
     });
     assert_ne!(r.code, 0, "{}", r.out);
     assert!(r.out.contains("Ignored a redirect naming installation 77"), "{}", r.out);

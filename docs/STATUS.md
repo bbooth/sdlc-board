@@ -110,9 +110,9 @@
   GitHub refuses `/user/installations` to a `gh` token, so `board-setup`
   checks the installation with the App's JWT and reads its repos with an
   installation token, naming the repos to pick and rechecking until they
-  match (TRU-40; `BOARD_SETUP_WAIT_SECS` and `BOARD_SETUP_POLL_MS` for
-  tests); onboarding leaves adding a repo to the owner (TRU-41,
-  agentic-sdlc#12).
+  match within the same wait (TRU-40; `BOARD_SETUP_WAIT_SECS` and
+  `BOARD_SETUP_POLL_MS` for tests). TRU-41 (agentic-sdlc#12, in review)
+  changes TRU-34's step the same way: the owner adds the repo on GitHub.
 
 ## Next
 

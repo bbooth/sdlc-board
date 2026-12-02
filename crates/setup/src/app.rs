@@ -108,11 +108,13 @@ pub fn run(env: &Env, out: &mut impl Write) -> anyhow::Result<()> {
         .as_str()
         .context("GET /user: no login in GitHub's answer")?
         .to_string();
-    let (app, installation) = create_and_install(env, &agent, &login, &repos, out)?;
+    // One wait covers GitHub's pages and fixing the repos after them.
+    let deadline = Instant::now() + env.wait;
+    let (app, installation) = create_and_install(env, &agent, &login, &repos, deadline, out)?;
     writeln!(out, "Created the GitHub App {} (ID {}), installed as {installation}.", app.slug, app.id)?;
     // The board still works for the repos it's on, so the cluster step runs
     // either way; the run only counts as done with both.
-    let matched = check_repos(env, &agent, &app, installation, &repos, out);
+    let matched = check_repos(env, &agent, &app, installation, &repos, deadline, out);
     if let Err(e) = &matched {
         writeln!(
             out,
@@ -141,6 +143,7 @@ fn create_and_install(
     agent: &ureq::Agent,
     login: &str,
     repos: &[String],
+    deadline: Instant,
     out: &mut impl Write,
 ) -> anyhow::Result<(CreatedApp, u64)> {
     let listener = TcpListener::bind("127.0.0.1:0").context("can't listen on 127.0.0.1")?;
@@ -153,7 +156,6 @@ fn create_and_install(
     // The URL holds nothing secret; a missing opener only means a manual click.
     let _ = Command::new(&env.open).arg(format!("{base}/")).spawn();
     listener.set_nonblocking(true)?;
-    let deadline = Instant::now() + env.wait;
     let mut app: Option<CreatedApp> = None;
     loop {
         if Instant::now() > deadline {
@@ -267,14 +269,35 @@ fn check_repos(
     app: &CreatedApp,
     installation: u64,
     want: &[String],
+    deadline: Instant,
     out: &mut impl Write,
 ) -> anyhow::Result<()> {
-    let deadline = Instant::now() + env.wait;
     let mut said = String::new();
+    // An installation token lasts an hour, longer than the wait.
+    let mut token: Option<String> = None;
     loop {
-        let found = own_installation(env, agent, app, installation)?;
-        let all = found["repository_selection"] == "all";
-        let have = installed_repos(env, agent, app, installation)?;
+        // A failed read is tried again on the next tick: the owner may still
+        // be on GitHub's page.
+        let read = (|| -> anyhow::Result<(bool, Vec<String>)> {
+            let found = own_installation(env, agent, app, installation)?;
+            if token.is_none() {
+                token = Some(installation_token(env, agent, app, installation)?);
+            }
+            let have = installed_repos(env, agent, token.as_deref().unwrap_or_default());
+            if have.is_err() {
+                token = None;
+            }
+            Ok((found["repository_selection"] == "all", have?))
+        })();
+        let (all, have) = match read {
+            Ok(r) => r,
+            Err(e) if Instant::now() + env.poll <= deadline => {
+                writeln!(out, "Couldn't read the App's repos ({e:#}); trying again.")?;
+                std::thread::sleep(env.poll);
+                continue;
+            }
+            Err(e) => return Err(e),
+        };
         let add: Vec<&str> =
             want.iter().filter(|w| !have.iter().any(|h| h.eq_ignore_ascii_case(w))).map(|w| w.as_str()).collect();
         let remove: Vec<&str> =
@@ -309,14 +332,17 @@ fn check_repos(
     }
 }
 
-/// The installation's repos, read with its own short-lived token.
-fn installed_repos(env: &Env, agent: &ureq::Agent, app: &CreatedApp, installation: u64) -> anyhow::Result<Vec<String>> {
-    let jwt = app_jwt(app)?;
-    let token = github(env, agent, &jwt, "POST", &format!("/app/installations/{installation}/access_tokens"))?;
-    let token = token["token"].as_str().context("no installation token in GitHub's answer")?.to_string();
+/// A short-lived token for reading the installation's repos.
+fn installation_token(env: &Env, agent: &ureq::Agent, app: &CreatedApp, installation: u64) -> anyhow::Result<String> {
+    let body = github(env, agent, &app_jwt(app)?, "POST", &format!("/app/installations/{installation}/access_tokens"))?;
+    Ok(body["token"].as_str().context("no installation token in GitHub's answer")?.to_string())
+}
+
+/// The installation's repos, read with its own token.
+fn installed_repos(env: &Env, agent: &ureq::Agent, token: &str) -> anyhow::Result<Vec<String>> {
     let mut names = vec![];
     for page in 1.. {
-        let body = github(env, agent, &token, "GET", &format!("/installation/repositories?per_page=100&page={page}"))?;
+        let body = github(env, agent, token, "GET", &format!("/installation/repositories?per_page=100&page={page}"))?;
         let repos = body["repositories"].as_array().cloned().unwrap_or_default();
         names.extend(repos.iter().filter_map(|r| r["full_name"].as_str().map(String::from)));
         if repos.len() < 100 {
