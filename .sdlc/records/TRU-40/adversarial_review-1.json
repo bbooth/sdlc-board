@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "stage": "adversarial_review",
+  "ticket": "TRU-40",
+  "round": 1,
+  "result": "fail",
+  "recorded_at": "2026-12-02T01:24:52.870Z",
+  "inputs": {
+    "branch": "fix/tru-40-app-key-installation",
+    "commit": "81ab2a8",
+    "verify_record": ".sdlc/records/TRU-40/verify-1.json"
+  },
+  "agent": {
+    "name": "check-review",
+    "kind": "deterministic"
+  },
+  "checks": [
+    {
+      "name": "verify_passed",
+      "pass": true,
+      "detail": ".sdlc/records/TRU-40/verify-1.json says pass at a97b012"
+    },
+    {
+      "name": "same_code",
+      "pass": true,
+      "detail": "Only records changed since a97b012"
+    },
+    {
+      "name": "committed",
+      "pass": true,
+      "detail": "Clean at 81ab2a8"
+    },
+    {
+      "name": "reviewed_commit",
+      "pass": true,
+      "detail": "The reviewers read 81ab2a8"
+    },
+    {
+      "name": "scopes_covered",
+      "pass": true,
+      "detail": "Reviewed for security, operability"
+    },
+    {
+      "name": "findings_located",
+      "pass": true,
+      "detail": "5 findings, each at a file and line"
+    },
+    {
+      "name": "blocking_judged",
+      "pass": true,
+      "detail": "1 blocking findings, each judged"
+    },
+    {
+      "name": "no_blocking_findings",
+      "pass": false,
+      "detail": "1 stand: [operability] crates/setup/src/app.rs:226: the /installed handler treats every own_installation error as 'not this App's installation'. That includes a GitHub 5xx, the 30 s call timeout, and a 401 for the JWT when the local clock is more than 60 s off (the JWT's iat is now-60). Line 358's with_context labels all of these \"installation {id} isn't one of <slug>'s\". Sequence: the owner installs the App and GitHub redirects once to /installed?installation_id=N. GET /app/installations/N answers 502 or times out. The browser shows \"That isn't this App's installation\" and the terminal shows 'Ignored a redirect ... isn't one of sdlc-board-xxx's: ... 502'. GitHub sends no second redirect, and nothing tells the owner to reload the tab. The run waits out the rest of BROWSER_WAIT (15 min) and bails 'created but not installed: delete it'. The App's key is gone with the run, so the owner has to delete the App and start over. Only a 404, or an app_id that doesn't match, should mean 'not ours'. Other errors should be retried a bounded number of times, or the browser should say 'couldn't check, reload this page' (the listener is still up), and the context shouldn't claim ownership was disp"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "summary": "crates/setup/src/app.rs:337: installation_token POSTs /app/installations/{id}/access_tokens with an empty body, so the token it caches for the whole wait (up to an hour) carries every permission the App has (contents, checks and pull_requests read) on every repo in the installation. That includes an installation on all repositories, which is the case check_repos is there to catch. The token is only used for GET /installation/repositories, which needs metadata alone. Asking for {\"permissions\":{\"metadata\":\"read\"}} would scope it down, so the token can't read code if it leaks. It isn't printed anywhere (the tests at crates/setup/tests/app.rs:355-358 check that), so this is defence in depth, not an open hole.",
+      "status": "open",
+      "scope": "security"
+    },
+    {
+      "severity": "blocking",
+      "summary": "crates/setup/src/app.rs:226: the /installed handler treats every own_installation error as 'not this App's installation'. That includes a GitHub 5xx, the 30 s call timeout, and a 401 for the JWT when the local clock is more than 60 s off (the JWT's iat is now-60). Line 358's with_context labels all of these \"installation {id} isn't one of <slug>'s\". Sequence: the owner installs the App and GitHub redirects once to /installed?installation_id=N. GET /app/installations/N answers 502 or times out. The browser shows \"That isn't this App's installation\" and the terminal shows 'Ignored a redirect ... isn't one of sdlc-board-xxx's: ... 502'. GitHub sends no second redirect, and nothing tells the owner to reload the tab. The run waits out the rest of BROWSER_WAIT (15 min) and bails 'created but not installed: delete it'. The App's key is gone with the run, so the owner has to delete the App and start over. Only a 404, or an app_id that doesn't match, should mean 'not ours'. Other errors should be retried a bounded number of times, or the browser should say 'couldn't check, reload this page' (the listener is still up), and the context shouldn't claim ownership was disproved.",
+      "status": "open",
+      "scope": "operability",
+      "reason": "At a97b012, app.rs:226-229 sends 400 \"That isn't this App's installation.\" and continues on any Err from own_installation. own_installation (356-363) wraps every error from github() (374-387) in \"isn't one of {slug}'s\": transport errors and timeouts from agent.run (timeout_global(CALL_TIMEOUT) at line 99), and any non-2xx status, 5xx and 401 included. The iat is now()-60 (server/src/github_app.rs:62). Nothing before it retries, and nothing tells the owner to reload. The tab can be reloaded, since the listener stays up and app stays Some, so a reload would recheck. That is the only way to recover, and neither page says so. Otherwise the run reaches the deadline bail at 161-169 as described. The finding is right that the path is reachable and the message is wrong. It is somewhat smaller than claimed, because a manual reload before the 15-minute wait ends recovers the run.",
+      "judged": "confirmed"
+    },
+    {
+      "severity": "minor",
+      "summary": "crates/setup/src/app.rs:295: when the installation's repos can't be read, the tool writes 'Couldn't read the App's repos (...); trying again.' on every poll and never dedupes it, unlike the 'need changing' line. A persistent failure, such as GitHub refusing the access_tokens call, prints about 180 identical lines over a 15-minute wait and buries the settings link the owner needs. Print it only when the error text changes.",
+      "status": "open",
+      "scope": "operability"
+    },
+    {
+      "severity": "minor",
+      "summary": "crates/setup/src/app.rs:112: one deadline covers both GitHub's pages and fixing the repos. If the redirect lands near the end of the wait, line 328 bails on the first wrong read and gives the owner no time to fix it. The run then exits 'not finished'. A rerun can't confirm the fix because it stops as soon as sdlc-board-tokens has GITHUB_APP_ID, so the owner can't check the repos with the tool later. This follows AC-4 as written, but the stop gets no recheck path, and the message doesn't say there won't be one.",
+      "status": "open",
+      "scope": "operability"
+    },
+    {
+      "severity": "minor",
+      "summary": "crates/setup/src/app.rs:42: BOARD_SETUP_POLL_MS is read from the owner's real environment with no lower bound. A value of 0, for example left over from a test shell, makes check_repos call GET /app/installations, POST access_tokens (when the token was dropped) and GET /installation/repositories in a tight loop for up to the whole wait, which burns the App's rate limit. Clamp it to a floor, such as 1 s, outside tests.",
+      "status": "open",
+      "scope": "operability"
+    }
+  ],
+  "decision": "Back to Build: fix what stands, then Build, Verify and review again",
+  "evidence": []
+}
