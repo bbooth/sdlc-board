@@ -6,8 +6,6 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
@@ -137,13 +135,21 @@ class BoardScreenTest {
 
     private fun card(id: String) = compose.onNodeWithTag("card $id", useUnmergedTree = true).fetchSemanticsNode().config
 
-    /** How many lines of text the card takes, counting text side by side as one. */
+    /**
+     * How many lines of text the card takes, counting text side by side as
+     * one. Unclipped bounds: the card may be scrolled off the test's screen.
+     */
     private fun lines(id: String): Int {
-        val texts = compose.onAllNodes(hasAnyAncestor(hasTestTag("card $id")) and hasText("", substring = true), useUnmergedTree = true)
+        val card = compose.onNodeWithTag("card $id", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val texts = compose.onAllNodes(hasText("", substring = true), useUnmergedTree = true)
+        val ys = (0 until texts.fetchSemanticsNodes().size).map { texts[it].getUnclippedBoundsInRoot() }
+            .filter { it.left >= card.left && it.right <= card.right && it.top >= card.top && it.bottom <= card.bottom }
+            .map { (it.top + it.bottom).value / 2 }
+            .sorted()
         var lines = 0
         var last = Float.NEGATIVE_INFINITY
-        for (y in texts.fetchSemanticsNodes().map { it.boundsInRoot.center.y }.sorted()) {
-            if (y - last > 6f) lines++
+        for (y in ys) {
+            if (y - last > 4f) lines++
             last = y
         }
         return lines
