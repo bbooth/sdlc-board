@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "stage": "build",
+  "ticket": "TRU-45",
+  "round": 1,
+  "result": "fail",
+  "recorded_at": "2026-12-03T05:13:53.987Z",
+  "inputs": {
+    "branch": "feat/tru-45-state-signals",
+    "commit": "2165803"
+  },
+  "agent": {
+    "name": "check-build",
+    "kind": "deterministic"
+  },
+  "checks": [
+    {
+      "name": "branch",
+      "pass": true,
+      "detail": "feat/tru-45-state-signals"
+    },
+    {
+      "name": "has_changes",
+      "pass": true,
+      "detail": "14 files changed"
+    },
+    {
+      "name": "tests_changed",
+      "pass": true,
+      "detail": "5 test files changed with 7 code files"
+    },
+    {
+      "name": "sql_has_store_test",
+      "pass": true,
+      "detail": "No SQL changed"
+    },
+    {
+      "name": "migrations_paired",
+      "pass": true,
+      "detail": "0 new migrations, each with its down"
+    },
+    {
+      "name": "status_updated",
+      "pass": true,
+      "detail": "docs/STATUS.md changed"
+    },
+    {
+      "name": "size",
+      "pass": true,
+      "detail": "309 lines changed, counting 180 test lines at half; size M allows 800"
+    },
+    {
+      "name": "committed",
+      "pass": true,
+      "detail": "Clean at 2165803"
+    },
+    {
+      "name": "commands:cargo",
+      "pass": true,
+      "detail": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace"
+    },
+    {
+      "name": "commands:android",
+      "pass": false,
+      "detail": "../gradlew test failed: > Run with --stacktrace option to get the stack trace. | > Run with --info or --debug option to get more log output. | > Run with --scan to get full insights from a Build Scan (powered by Develocity). | > Get more help at https://help.gradle.org. |  | BUILD FAILED in 17s"
+    },
+    {
+      "name": "no_blocking_findings",
+      "pass": true,
+      "detail": "0 findings, none blocking and open"
+    }
+  ],
+  "findings": [],
+  "decision": "Stay in Build: fix and re-run",
+  "evidence": []
+}
