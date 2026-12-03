@@ -1,0 +1,164 @@
+{
+  "schema": 1,
+  "stage": "verify",
+  "ticket": "TRU-47",
+  "round": 2,
+  "result": "fail",
+  "recorded_at": "2026-12-03T06:24:40.437Z",
+  "inputs": {
+    "branch": "feat/tru-47-ticket-state",
+    "commit": "62de77b",
+    "build_record": ".sdlc/records/TRU-47/build-2.json"
+  },
+  "agent": {
+    "name": "check-verify",
+    "kind": "deterministic"
+  },
+  "checks": [
+    {
+      "name": "build_passed",
+      "pass": true,
+      "detail": ".sdlc/records/TRU-47/build-2.json says pass at fadfb03"
+    },
+    {
+      "name": "same_code",
+      "pass": true,
+      "detail": "Only records changed since fadfb03"
+    },
+    {
+      "name": "committed",
+      "pass": true,
+      "detail": "Clean at 62de77b"
+    },
+    {
+      "name": "verified_commit",
+      "pass": true,
+      "detail": "The verifier judged 62de77b"
+    },
+    {
+      "name": "criteria_covered",
+      "pass": true,
+      "detail": "A verdict for each of AC-2, AC-3, AC-4, AC-5, AC-10"
+    },
+    {
+      "name": "criteria_met",
+      "pass": false,
+      "detail": "AC-3 is not_met (The usual case works. A ticket quiet longer than the stuck threshold gets {stuck, no_activity, since}. Live with stuck=45m, TRU-48 and TRU-49 (quiet 77 min) were Stuck. It fails when any one activity source is partly stale. Since round 1's fix, quiet is measured up to ONE global as_of, the minimum of the linear and github last_good times (sources.rs:138). A source's last_good is the oldest data it kept (linear.rs:85 for a failed project; for github, the minimum read_at across PRs, and a PR's read_at stays at its first read while its checks read keeps failing, github.rs:234). So one stale project or one PR with a failing checks read freezes the clock for the whole board. I wrote a scratch test that uses the real State: one Linear project kept its 5-hour-old read (as_of = now-5h, partial), and the ticket TRU-9 was read fresh with no activity for 3 h. It came back {kind: working, reason: moved}, not Stuck. Listing Stuck under Needs you is TRU-48.)"
+    },
+    {
+      "name": "evidence",
+      "pass": true,
+      "detail": "15 pieces of evidence, each criterion observed running"
+    },
+    {
+      "name": "end_to_end",
+      "pass": true,
+      "detail": "Has e2e evidence, which this diff needs"
+    },
+    {
+      "name": "tests_exist",
+      "pass": true,
+      "detail": "10 named tests are in the repo"
+    },
+    {
+      "name": "rerun:AC-2",
+      "pass": true,
+      "detail": "crates/core/tests/state.rs:an_agent_stage_moved_recently_is_working_and_quiet_too_long_is_stuck passed: cargo test -p board-core --test state an_agent_stage_moved_recently_is_working_and_quiet_too_long_is_stuck -- --exact"
+    },
+    {
+      "name": "rerun:AC-2",
+      "pass": true,
+      "detail": "crates/server/tests/states.rs:every_ticket_gets_a_state_and_the_states_are_counted passed: cargo test -p board-server --test states every_ticket_gets_a_state_and_the_states_are_counted -- --exact"
+    },
+    {
+      "name": "rerun:AC-3",
+      "pass": true,
+      "detail": "crates/core/tests/state.rs:an_agent_stage_moved_recently_is_working_and_quiet_too_long_is_stuck passed: cargo test -p board-core --test state an_agent_stage_moved_recently_is_working_and_quiet_too_long_is_stuck -- --exact"
+    },
+    {
+      "name": "rerun:AC-4",
+      "pass": true,
+      "detail": "crates/core/tests/state.rs:a_failure_nobody_fixes_is_stuck_even_with_recent_activity passed: cargo test -p board-core --test state a_failure_nobody_fixes_is_stuck_even_with_recent_activity -- --exact"
+    },
+    {
+      "name": "rerun:AC-4",
+      "pass": true,
+      "detail": "crates/server/tests/github.rs:each_open_prs_head_commit_time_is_read_once_per_commit passed: cargo test -p board-server --test github each_open_prs_head_commit_time_is_read_once_per_commit -- --exact"
+    },
+    {
+      "name": "rerun:AC-5",
+      "pass": true,
+      "detail": "crates/server/tests/states.rs:the_thresholds_in_the_settings_set_the_states passed: cargo test -p board-server --test states the_thresholds_in_the_settings_set_the_states -- --exact"
+    },
+    {
+      "name": "rerun:AC-5",
+      "pass": true,
+      "detail": "crates/core/tests/state.rs:other_thresholds_move_the_lines passed: cargo test -p board-core --test state other_thresholds_move_the_lines -- --exact"
+    },
+    {
+      "name": "rerun:AC-10",
+      "pass": true,
+      "detail": "crates/server/tests/states.rs:a_ticket_is_counted_once_as_it_turns_stuck passed: cargo test -p board-server --test states a_ticket_is_counted_once_as_it_turns_stuck -- --exact"
+    },
+    {
+      "name": "rerun:AC-10",
+      "pass": true,
+      "detail": "crates/server/tests/states.rs:nothing_is_counted_stuck_until_every_source_has_read passed: cargo test -p board-server --test states nothing_is_counted_stuck_until_every_source_has_read -- --exact"
+    },
+    {
+      "name": "rerun:AC-10",
+      "pass": true,
+      "detail": "crates/server/tests/states.rs:an_epic_is_counted_through_its_sub_tickets_only passed: cargo test -p board-server --test states an_epic_is_counted_through_its_sub_tickets_only -- --exact"
+    },
+    {
+      "name": "no_blocking_findings",
+      "pass": false,
+      "detail": "1 open: crates/server/src/sources.rs:138: round 1's fix for frozen data uses one global as_of, the minimum of the linear and github last_good times, for every ticket. last_good is the oldest data a source kept: a failed Linear project (linear.rs:85), or for github a PR whose checks read keeps failing, which keeps that PR's first read_at (github.rs:234). So one stale project or one PR stops every ticket on the board, in every repo, from turning Stuck, and shows freshly read idle tickets as Working 'moved'. Observed with a scratch test using the real State: Linear partial with as_of = now-5h, and a fresh ticket quiet 3 h came back {working, moved}, not Stuck. This breaks AC-3. Quiet should be measured per ticket, to when that ticket's own data was read."
+    }
+  ],
+  "findings": [
+    {
+      "severity": "blocking",
+      "status": "open",
+      "summary": "crates/server/src/sources.rs:138: round 1's fix for frozen data uses one global as_of, the minimum of the linear and github last_good times, for every ticket. last_good is the oldest data a source kept: a failed Linear project (linear.rs:85), or for github a PR whose checks read keeps failing, which keeps that PR's first read_at (github.rs:234). So one stale project or one PR stops every ticket on the board, in every repo, from turning Stuck, and shows freshly read idle tickets as Working 'moved'. Observed with a scratch test using the real State: Linear partial with as_of = now-5h, and a fresh ticket quiet 3 h came back {working, moved}, not Stuck. This breaks AC-3. Quiet should be measured per ticket, to when that ticket's own data was read."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "crates/server/src/main.rs:14: replacing `config.thresholds()?` with `board_core::Thresholds::default()` still passes every test, because the tests build State::with_thresholds directly. Only the live run shows the file's thresholds reach the server."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "board.toml: the ticket's Changes list says the defaults are written out in board.toml, but the file has no [thresholds] section (only deploy/values.yaml has a `thresholds: {}` with a comment)."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "deploy/templates/board.yaml: the [thresholds] block was not rendered. helm isn't installed here, so `helm template` couldn't be run."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "Round 1 fix (1) was checked by test only: crates/server/tests/signals.rs:an_ask_shows_in_needs_you_until_the_label_comes_off passes, and fails when the detail carry-over in board.rs:133 is mutated. No live Blocked ticket had the label: TRU-51 turned Blocked during the run without one, and its entry had detail None. Fix (2) was checked by test only (a_source_that_stops_reading_does_not_make_tickets_stuck fails with as_of = generated_at). A live source outage was not simulated."
+    }
+  ],
+  "decision": "Back to Build: fix, pass the Build gate again, then re-verify",
+  "evidence": [
+    "AC-2 test crates/core/tests/state.rs:an_agent_stage_moved_recently_is_working_and_quiet_too_long_is_stuck: PASS; FAILS at state.rs:25 when the working threshold check is mutated",
+    "AC-2 test crates/server/tests/states.rs:every_ticket_gets_a_state_and_the_states_are_counted: PASS",
+    "AC-2 e2e GET /v1/snapshot on a local board-server (BOARD_NO_ACCESS=1, live Linear and GitHub, default thresholds): Every ticket had a state. TRU-47 (Verify, quiet 5 min) had {working, moved, since 1796278481}. TRU-52 (Build, 13 min) was working/moved. TRU-48 and TRU-49 (76 min) were working/quiet. Epic TRU-44 was working/sub_tickets with subject TRU-47.",
+    "AC-3 test crates/core/tests/state.rs:an_agent_stage_moved_recently_is_working_and_quiet_too_long_is_stuck: PASS (121 min gives stuck/no_activity)",
+    "AC-3 e2e GET /v1/snapshot with [thresholds] working=6m stuck=45m ci=1m: TRU-48 and TRU-49 were {stuck, no_activity, since 1796274163/1796274175}, and epic TRU-44 was stuck/sub_tickets with subject TRU-48",
+    "AC-3 inspection scratch test zz_verifier.rs:freshly_read_idle_ticket_with_another_project_stale (worktree outside the repo, since removed): STATE Some(TicketState { kind: \"working\", reason: \"moved\", since: Some(now-3h) }), so the assert that it is stuck FAILED",
+    "AC-4 test crates/core/tests/state.rs:a_failure_nobody_fixes_is_stuck_even_with_recent_activity: PASS; FAILS when the head_at check is mutated out",
+    "AC-4 test crates/server/tests/github.rs:each_open_prs_head_commit_time_is_read_once_per_commit: PASS",
+    "AC-5 test crates/server/tests/states.rs:the_thresholds_in_the_settings_set_the_states: PASS",
+    "AC-5 test crates/core/tests/state.rs:other_thresholds_move_the_lines: PASS",
+    "AC-5 e2e board-server start with [thresholds] stuck=\"soon\", stuck=7200, working=\"3h\", working=\"0m\"; and with working=6m stuck=45m ci=1m: The four bad values each exit 1 with an error naming thresholds.stuck or thresholds.working. The custom values gave 2 stuck, 3 working, 2 needs_you and 3 waiting, against 0 stuck and 6 working with the defaults.",
+    "AC-10 test crates/server/tests/states.rs:a_ticket_is_counted_once_as_it_turns_stuck: PASS; FAILS when the !was.contains check is removed",
+    "AC-10 test crates/server/tests/states.rs:nothing_is_counted_stuck_until_every_source_has_read: PASS; FAILS with ready forced true",
+    "AC-10 test crates/server/tests/states.rs:an_epic_is_counted_through_its_sub_tickets_only: PASS",
+    "AC-10 e2e GET /metrics and the server log (live Linear and GitHub): Defaults: board_tickets needs_you 1, stuck 0, waiting 3, working 6. Custom: stuck 2 and board_tickets_turned_stuck_total{reason=\"no_activity\"} 2. 'ticket is stuck' was logged once each for TRU-48 and TRU-49, only after both sources had read."
+  ]
+}
