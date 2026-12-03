@@ -1,0 +1,147 @@
+{
+  "schema": 1,
+  "stage": "verify",
+  "ticket": "TRU-47",
+  "round": 1,
+  "result": "pass",
+  "recorded_at": "2026-12-03T06:08:03.179Z",
+  "inputs": {
+    "branch": "feat/tru-47-ticket-state",
+    "commit": "e951cdb",
+    "build_record": ".sdlc/records/TRU-47/build-1.json"
+  },
+  "agent": {
+    "name": "check-verify",
+    "kind": "deterministic"
+  },
+  "checks": [
+    {
+      "name": "build_passed",
+      "pass": true,
+      "detail": ".sdlc/records/TRU-47/build-1.json says pass at 39b07cc"
+    },
+    {
+      "name": "same_code",
+      "pass": true,
+      "detail": "Only records changed since 39b07cc"
+    },
+    {
+      "name": "committed",
+      "pass": true,
+      "detail": "Clean at e951cdb"
+    },
+    {
+      "name": "verified_commit",
+      "pass": true,
+      "detail": "The verifier judged e951cdb"
+    },
+    {
+      "name": "criteria_covered",
+      "pass": true,
+      "detail": "A verdict for each of AC-2, AC-3, AC-4, AC-5, AC-10"
+    },
+    {
+      "name": "criteria_met",
+      "pass": true,
+      "detail": "Every criterion is met"
+    },
+    {
+      "name": "evidence",
+      "pass": true,
+      "detail": "13 pieces of evidence, each criterion observed running"
+    },
+    {
+      "name": "end_to_end",
+      "pass": true,
+      "detail": "Has e2e evidence, which this diff needs"
+    },
+    {
+      "name": "tests_exist",
+      "pass": true,
+      "detail": "8 named tests are in the repo"
+    },
+    {
+      "name": "rerun:AC-2",
+      "pass": true,
+      "detail": "crates/core/tests/state.rs:an_agent_stage_moved_recently_is_working_and_quiet_too_long_is_stuck passed: cargo test -p board-core --test state an_agent_stage_moved_recently_is_working_and_quiet_too_long_is_stuck -- --exact"
+    },
+    {
+      "name": "rerun:AC-2",
+      "pass": true,
+      "detail": "crates/server/tests/states.rs:every_ticket_gets_a_state_and_the_states_are_counted passed: cargo test -p board-server --test states every_ticket_gets_a_state_and_the_states_are_counted -- --exact"
+    },
+    {
+      "name": "rerun:AC-3",
+      "pass": true,
+      "detail": "crates/core/tests/state.rs:an_agent_stage_moved_recently_is_working_and_quiet_too_long_is_stuck passed: cargo test -p board-core --test state an_agent_stage_moved_recently_is_working_and_quiet_too_long_is_stuck -- --exact"
+    },
+    {
+      "name": "rerun:AC-4",
+      "pass": true,
+      "detail": "crates/core/tests/state.rs:a_failure_nobody_fixes_is_stuck_even_with_recent_activity passed: cargo test -p board-core --test state a_failure_nobody_fixes_is_stuck_even_with_recent_activity -- --exact"
+    },
+    {
+      "name": "rerun:AC-4",
+      "pass": true,
+      "detail": "crates/core/tests/state.rs:other_thresholds_move_the_lines passed: cargo test -p board-core --test state other_thresholds_move_the_lines -- --exact"
+    },
+    {
+      "name": "rerun:AC-5",
+      "pass": true,
+      "detail": "crates/server/tests/states.rs:the_thresholds_in_the_settings_set_the_states passed: cargo test -p board-server --test states the_thresholds_in_the_settings_set_the_states -- --exact"
+    },
+    {
+      "name": "rerun:AC-10",
+      "pass": true,
+      "detail": "crates/server/tests/states.rs:a_ticket_is_counted_once_as_it_turns_stuck passed: cargo test -p board-server --test states a_ticket_is_counted_once_as_it_turns_stuck -- --exact"
+    },
+    {
+      "name": "rerun:AC-10",
+      "pass": true,
+      "detail": "crates/server/tests/states.rs:every_ticket_gets_a_state_and_the_states_are_counted passed: cargo test -p board-server --test states every_ticket_gets_a_state_and_the_states_are_counted -- --exact"
+    },
+    {
+      "name": "no_blocking_findings",
+      "pass": true,
+      "detail": "4 findings, none blocking and open"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "board.toml and deploy/ (values.yaml, templates/board.yaml) are unchanged, though the ticket's Changes list them ('defaults written out'). The chart's ConfigMap renders only [access] and [[repos]], so the deployed server can't be given other thresholds without a chart change."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "crates/server/src/config.rs: a threshold written as a TOML integer (stuck = 7200) stops the server with the generic TOML 'invalid type: integer, expected a string' error at line N. That error doesn't name 'thresholds.stuck' the way the custom message does."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "crates/server/src/sources.rs: board_tickets{state} and the Stuck log count an epic as well as its sub-tickets. Live, 2 quiet sub-tickets gave stuck=3, plus a 'ticket is stuck' line for TRU-44 reason sub_tickets. TRU-48's summary line ('1 stuck') will need to decide whether epics count."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "crates/core/tests/state.rs: no case has red checks with a head commit newer than checks_since. Dropping head_at from the ci_red check (using checks_since alone) would still pass the suite. My scratch test showed the current code keeps a freshly pushed red PR Working."
+    }
+  ],
+  "decision": "Advance to Adversarial review",
+  "evidence": [
+    "AC-2 test crates/core/tests/state.rs:an_agent_stage_moved_recently_is_working_and_quiet_too_long_is_stuck: PASS; FAILS when the 'moved' branch compares against th.stuck instead of th.working",
+    "AC-2 test crates/server/tests/states.rs:every_ticket_gets_a_state_and_the_states_are_counted: PASS",
+    "AC-2 e2e GET /v1/snapshot on the branch's board-server (BOARD_NO_ACCESS=1, live Linear and GitHub, no rollout namespace): All 13 tickets (sub-tickets included) have a state. TRU-47 (Verify, active 8 min ago): working/moved, since 8 min. TRU-51/52/53 (Build, active 1 to 26 min ago): working/moved. TRU-48/49 (Build, active 62 min ago): working/quiet.",
+    "AC-3 test crates/core/tests/state.rs:an_agent_stage_moved_recently_is_working_and_quiet_too_long_is_stuck: PASS; FAILS with the stuck line moved to 3*th.stuck",
+    "AC-3 e2e GET /v1/snapshot with board.toml [thresholds] working=\"2m\" stuck=\"30m\" ci=\"10m\": TRU-48 and TRU-49 (quiet 62 min): stuck/no_activity with since set. Their epic TRU-44: stuck/sub_tickets with subject TRU-48.",
+    "AC-4 test crates/core/tests/state.rs:a_failure_nobody_fixes_is_stuck_even_with_recent_activity: PASS; FAILS separately with the ci_red, checks_pending and rollout_failed branches each disabled",
+    "AC-4 test crates/core/tests/state.rs:other_thresholds_move_the_lines: PASS",
+    "AC-5 test crates/server/tests/states.rs:the_thresholds_in_the_settings_set_the_states: PASS; FAILS when the configured stuck value is ignored, and when a bad value falls back to the default",
+    "AC-5 e2e board-server started with BOARD_CONFIG pointing at a board.toml with [thresholds] stuck = \"soon\": Exit 1 before listening: 'Error: board settings .../bad.toml: thresholds.stuck = \"soon\" isn't a duration like \"30m\", \"2h\" or \"90s\"'",
+    "AC-5 e2e board-server with [thresholds] working=\"2m\" stuck=\"30m\" ci=\"10m\", GET /v1/snapshot: TRU-48/49 (quiet 62 min) turn Stuck, and TRU-52/53 (quiet 26 min) are working/quiet. With the defaults the same tickets were working/quiet and working/moved.",
+    "AC-10 test crates/server/tests/states.rs:a_ticket_is_counted_once_as_it_turns_stuck: PASS; FAILS with the '!was.contains(id)' guard removed",
+    "AC-10 test crates/server/tests/states.rs:every_ticket_gets_a_state_and_the_states_are_counted: PASS; FAILS with metrics.tickets() not called",
+    "AC-10 e2e GET /metrics on the metrics port: Defaults: needs_you 1, stuck 0, waiting 4, working 8. With custom thresholds: needs_you 1, stuck 3, waiting 4, working 5, and board_tickets_turned_stuck_total{reason=no_activity} 2 and {reason=sub_tickets} 1. After one refresh plus three /v1/snapshot reads, the log has exactly 3 'ticket is stuck' lines (TRU-44 sub_tickets subject TRU-48, TRU-48 no_activity, TRU-49 no_activity) with since."
+  ]
+}

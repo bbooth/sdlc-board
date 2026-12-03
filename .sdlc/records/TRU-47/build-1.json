@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "stage": "build",
+  "ticket": "TRU-47",
+  "round": 1,
+  "result": "pass",
+  "recorded_at": "2026-12-03T05:56:22.324Z",
+  "inputs": {
+    "branch": "feat/tru-47-ticket-state",
+    "commit": "39b07cc"
+  },
+  "agent": {
+    "name": "check-build",
+    "kind": "deterministic"
+  },
+  "checks": [
+    {
+      "name": "branch",
+      "pass": true,
+      "detail": "feat/tru-47-ticket-state"
+    },
+    {
+      "name": "has_changes",
+      "pass": true,
+      "detail": "18 files changed"
+    },
+    {
+      "name": "tests_changed",
+      "pass": true,
+      "detail": "4 test files changed with 10 code files"
+    },
+    {
+      "name": "sql_has_store_test",
+      "pass": true,
+      "detail": "No SQL changed"
+    },
+    {
+      "name": "migrations_paired",
+      "pass": true,
+      "detail": "0 new migrations, each with its down"
+    },
+    {
+      "name": "status_updated",
+      "pass": true,
+      "detail": "docs/STATUS.md changed"
+    },
+    {
+      "name": "size",
+      "pass": true,
+      "detail": "474 lines changed, counting 279 test lines at half; size M allows 800"
+    },
+    {
+      "name": "committed",
+      "pass": true,
+      "detail": "Clean at 39b07cc"
+    },
+    {
+      "name": "commands:cargo",
+      "pass": true,
+      "detail": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace"
+    },
+    {
+      "name": "commands:android",
+      "pass": true,
+      "detail": "cargo build -p board-ffi && ../gradlew test"
+    },
+    {
+      "name": "no_blocking_findings",
+      "pass": true,
+      "detail": "2 findings, none blocking and open"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "status": "fixed",
+      "summary": "crates/server/src/sources.rs: two concurrent snapshot() calls could log the same Stuck ticket twice; the stuck lock is now held from building the states to storing them."
+    },
+    {
+      "severity": "minor",
+      "status": "fixed",
+      "summary": "crates/core/src/state.rs / CONTEXT.md: the quiet band (past the working threshold, before stuck) redefined Waiting. It is now Working with reason `quiet`, Waiting keeps its meaning, and the owner is asked to confirm the band on TRU-44."
+    }
+  ],
+  "decision": "Advance to Verify",
+  "evidence": []
+}

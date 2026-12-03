@@ -138,10 +138,23 @@
   the first line of the comment naming the label. `CONTEXT.md` holds the
   board's words.
 
+- TRU-47: every ticket in the snapshot has a state (`state`: Needs you,
+  Working, Stuck or Waiting, with a reason and since when), worked out by
+  `board_core::state` with `[thresholds]` from `board.toml` (`working`,
+  `stuck`, `ci`, e.g. "30m"; defaults 30m, 2h, 1h; a bad value stops the
+  server). Last activity counts a PR's pushes (its head commit's date,
+  read once per commit), not its update time. `/metrics` has
+  `board_tickets{state}` and `board_tickets_turned_stuck_total{reason}`,
+  and a ticket is logged once as it turns Stuck; neither counts until
+  Linear and GitHub have both read once after a start, and a ticket with
+  open sub-tickets is counted through them. A ticket's quiet is measured
+  up to when its own data was read (`read_at`), so data a failing source
+  kept doesn't turn it Stuck, and doesn't hold up the rest of the board. An ask on a ticket already in Needs you is carried in
+  that entry's `detail`. The chart takes `thresholds` in its values.
+
 ## Next
 
-- TRU-44: TRU-47 works out each ticket's state (Needs you, Working,
-  Stuck, Waiting); TRU-48 and TRU-49 draw it on desktop, web and Android.
+- TRU-44: TRU-48 and TRU-49 draw the states on desktop, web and Android.
 
 - TRU-13 (Android): its Outcome on the owner's phone.
 - TRU-32 (GitHub App setup): the owner's first run of `board-setup`

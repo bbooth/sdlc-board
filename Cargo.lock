@@ -707,6 +707,7 @@ dependencies = [
  "anyhow",
  "axum",
  "board-api",
+ "board-core",
  "http-body-util",
  "jsonwebtoken",
  "prometheus",

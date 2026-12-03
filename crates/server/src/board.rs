@@ -24,6 +24,8 @@ pub struct Issue {
     pub children_total: u32,
     /// What it asks the owner for, while it has the `Waiting on owner` label.
     pub ask: Option<String>,
+    /// Unix seconds this was read; older than the read when a failed read kept it.
+    pub read_at: Option<i64>,
 }
 
 /// Places each open ticket once: a sub-ticket under its parent when the
@@ -62,7 +64,9 @@ fn nest(issue: &Issue, children: &HashMap<&str, Vec<&Issue>>, prs: &[PrInfo], ro
     let pr = pr_for(prs, issue);
     let gate = gates::latest(issue.gates.iter().chain(pr.and_then(|p| p.gate.as_ref())));
     let gated = gate.as_ref().and_then(|g| crate::time::unix(g.at.as_deref()?));
-    let last_activity = [issue.updated_at, pr.and_then(|p| p.pr.updated_at), gated].into_iter().flatten().max();
+    // A push, not the PR's update time: a comment or a review moves that,
+    // and would keep a ticket whose agent stopped looking busy.
+    let last_activity = [issue.updated_at, pr.and_then(|p| p.pr.head_at), gated].into_iter().flatten().max();
     Ticket {
         id: issue.id.clone(),
         title: issue.title.clone(),
@@ -80,6 +84,8 @@ fn nest(issue: &Issue, children: &HashMap<&str, Vec<&Issue>>, prs: &[PrInfo], ro
         children_done: issue.children_done,
         children_total: issue.children_total,
         ask: issue.ask.clone(),
+        state: None,
+        read_at: [issue.read_at, pr.map(|p| p.read_at)].into_iter().flatten().min(),
     }
 }
 
@@ -123,7 +129,13 @@ pub fn needs_you(issues: &[Issue], prs: &[PrInfo]) -> Vec<NeedsYou> {
     let green = in_review.filter(|p| p.pr.checks == Checks::Pass && !p.draft && !p.pr.merged);
     out.extend(green.map(|p| item("merge", &p.ticket, &p.pr.title, &p.pr.url)));
     out.extend(in_stage("Blocked").map(|i| item("blocked", &i.id, &i.title, &i.url)));
-    let asks = issues.iter().filter(|i| i.open).filter_map(|i| Some((i, i.ask.clone()?)));
-    out.extend(asks.map(|(i, ask)| NeedsYou { detail: Some(ask), ..item("ask", &i.id, &i.title, &i.url) }));
+    // A ticket already listed (blocked, say) is listed once, carrying the ask.
+    for i in issues.iter().filter(|i| i.open) {
+        let Some(ask) = &i.ask else { continue };
+        match out.iter_mut().find(|n| n.id == i.id) {
+            Some(listed) => listed.detail = Some(ask.clone()),
+            None => out.push(NeedsYou { detail: Some(ask.clone()), ..item("ask", &i.id, &i.title, &i.url) }),
+        }
+    }
     out
 }

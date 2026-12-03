@@ -96,7 +96,17 @@ async fn fake_github() -> (String, Arc<AtomicU8>) {
     let app = Router::new()
         .route("/repos/bbooth/booking/pulls", get(pulls))
         .route("/repos/bbooth/booking/commits/{sha}/check-runs", get(move |Path(sha)| async move { runs(sha) }))
-        .route("/repos/bbooth/booking/contents/{*path}", get(contents));
+        .route("/repos/bbooth/booking/contents/{*path}", get(contents))
+        .route(
+            "/repos/bbooth/booking/commits/{sha}",
+            get(|Path(sha): Path<String>| async move {
+                // `shaN` was pushed at hour N of 2026-12-03, and a later
+                // push `shaNb` ten hours after.
+                let n: u32 = sha.trim_start_matches("sha").trim_end_matches('b').parse().unwrap_or(0);
+                let n = if sha.ends_with('b') { n + 10 } else { n };
+                Json(json!({"sha": sha, "commit": {"committer": {"date": format!("2026-12-03T{n:02}:00:00Z")}}}))
+            }),
+        );
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
     tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
@@ -277,13 +287,14 @@ async fn without_a_token_reads_are_spaced_by_what_they_cost() {
     let github = GitHub::new(&url, None, vec![repo()]).unwrap();
     github.prs().await;
     let wait = github.interval();
-    // 17 requests: two lists, checks for 5 tied open PRs, a records folder
-    // for each of the 6 tied PRs, and the top round of each stage there (3 + 1).
-    assert_eq!(wait, Duration::from_secs(17 * 3600 / 45));
+    // 22 requests: two lists, checks and the head commit for 5 tied open
+    // PRs, a records folder for each of the 6 tied PRs, and the top round of
+    // each stage there (3 + 1).
+    assert_eq!(wait, Duration::from_secs(22 * 3600 / 45));
     assert_eq!(github.interval(), sources::INTERVAL, "the count starts again after each interval");
 
-    // Records at a commit never change, so the next read sends only the
-    // lists, the checks, and #8's records, whose read failed.
+    // Records and the date of a commit never change, so the next read sends
+    // only the lists, the checks, and #8's records, whose read failed.
     github.prs().await;
     assert_eq!(github.interval(), Duration::from_secs(8 * 3600 / 45));
 
@@ -292,4 +303,20 @@ async fn without_a_token_reads_are_spaced_by_what_they_cost() {
     let read = capped.prs().await;
     assert!(read.errors.iter().any(|e| e.contains("not sent, this read used its 5 requests")), "{:?}", read.errors);
     assert_eq!(capped.interval(), Duration::from_secs(3600));
+}
+
+#[tokio::test]
+async fn each_open_prs_head_commit_time_is_read_once_per_commit() {
+    let (url, mode) = fake_github().await;
+    let github = GitHub::new(&url, None, vec![repo()]).unwrap();
+    let head = |read: &PrRead, n: u64| read.prs.iter().find(|p| p.pr.number == n).unwrap().pr.head_at;
+    let read = github.prs().await;
+    assert_eq!(head(&read, 1), board_server::time::unix("2026-12-03T01:00:00Z"));
+    assert_eq!(head(&read, 3), board_server::time::unix("2026-12-03T03:00:00Z"));
+    // A merged PR's last move is its merge.
+    assert_eq!(head(&read, 9), board_server::time::unix("2026-11-24T00:00:00Z"));
+    // When #1 is pushed again, its new head is read.
+    mode.store(MOVED, Relaxed);
+    let read = github.prs().await;
+    assert_eq!(head(&read, 1), board_server::time::unix("2026-12-03T11:00:00Z"));
 }

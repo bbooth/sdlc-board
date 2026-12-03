@@ -9,3 +9,9 @@ rollout_namespace = "booking"
 name = "bbooth/sdlc-board"
 linear_team = "TRU"
 linear_project = "SDLC board"
+
+# When a quiet ticket is Working or Stuck; these are the defaults.
+[thresholds]
+working = "30m"
+stuck = "2h"
+ci = "1h"

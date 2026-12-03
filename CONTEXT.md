@@ -12,10 +12,16 @@ gate, spec, Outcome) are in bbooth/agentic-sdlc.
   `Waiting on owner` and starts a comment with "Waiting on owner:" saying
   what; the board shows it until the label comes off.
 - **Last activity:** the newest of a Linear update or comment on the
-  ticket, an update to its PR, and a gate recorded for it.
-- **Working:** an agent's turn, and its last activity is recent.
-- **Stuck:** an agent's turn and nothing has moved for too long, or
-  something failed that nobody is fixing (red CI with no push, a failed
-  rollout).
+  ticket, a push to its PR, and a gate recorded for it.
+- **State:** whose turn a ticket is, one of the four below. The server
+  works it out with the thresholds in `board.toml` (`[thresholds]`).
+- **Working:** an agent's turn (Spec through Rollout) and not Stuck. It
+  "moved" if its last activity is within the working threshold (30
+  minutes), and is "quiet" after that until the stuck threshold.
+- **Stuck:** an agent's turn and nothing has moved for the stuck
+  threshold (2 hours), or something failed that nobody is fixing: checks
+  red or pending for the CI threshold (1 hour), or a failed rollout.
 - **Waiting:** neither the owner's nor an agent's turn: waiting on time,
   such as an Outcome window.
+- A ticket with open sub-tickets takes its state from them: Stuck if one
+  is, Working if one is, otherwise Waiting.

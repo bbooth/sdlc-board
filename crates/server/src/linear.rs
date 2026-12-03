@@ -65,7 +65,9 @@ impl Linear {
         for repo in &self.repos {
             let last = self.last.lock().unwrap_or_else(|e| e.into_inner()).get(&repo.name).cloned();
             let issues = match self.repo_issues(repo).await {
-                Ok(issues) => {
+                Ok(mut issues) => {
+                    let at = crate::sources::now();
+                    issues.iter_mut().for_each(|i| i.read_at = Some(at));
                     read.repos_read += 1;
                     if issues.is_empty() {
                         // Also what a misspelt linear_project gets back.
@@ -133,7 +135,11 @@ pub fn parse_page(body: &str, repo: &str) -> anyhow::Result<Page> {
         .iter()
         .map(|n| {
             let labels = n["labels"]["nodes"].as_array().map(Vec::as_slice).unwrap_or_default();
-            let label = |name: &str| labels.iter().any(|l| l["name"] == name && l["parent"].is_null());
+            let label = |name: &str| {
+                labels
+                    .iter()
+                    .any(|l| l["parent"].is_null() && l["name"].as_str().is_some_and(|n| n.eq_ignore_ascii_case(name)))
+            };
             let comments = n["comments"]["nodes"].as_array().map(Vec::as_slice).unwrap_or_default();
             let children = n["children"]["nodes"].as_array().map(Vec::as_slice).unwrap_or_default();
             let done = |c: &&Value| matches!(c["state"]["type"].as_str(), Some("completed" | "canceled"));
@@ -160,6 +166,7 @@ pub fn parse_page(body: &str, repo: &str) -> anyhow::Result<Page> {
                 children_done: children.iter().filter(done).count() as u32,
                 children_total: children.len() as u32,
                 ask: label(ASK_LABEL).then(|| ask(comments)),
+                read_at: None,
             })
         })
         .collect::<anyhow::Result<_>>()?;
@@ -167,21 +174,19 @@ pub fn parse_page(body: &str, repo: &str) -> anyhow::Result<Page> {
     Ok(Page { issues, next })
 }
 
-/// What the owner is asked for: the first line of the newest comment that
-/// names the label (agents start it "Waiting on owner: ..."), else of the
-/// newest comment, without the label's name.
+/// What the owner is asked for: the newest comment that names the label
+/// (agents start it "Waiting on owner: ..."), else the newest comment; its
+/// first line without the label's name, or the next line when that one
+/// holds only the label.
 fn ask(comments: &[Value]) -> String {
     let bodies = comments.iter().filter_map(|c| c["body"].as_str());
     let named = bodies.clone().find(|b| b.to_lowercase().contains(&ASK_LABEL.to_lowercase()));
-    let line = named.or(bodies.clone().next()).and_then(|b| b.lines().map(str::trim).find(|l| !l.is_empty()));
-    let Some(line) = line else { return "no comment says what".into() };
-    let bare = line.trim_start_matches(['#', '*', '>', ' ']);
-    let rest =
-        bare.get(..ASK_LABEL.len()).filter(|p| p.eq_ignore_ascii_case(ASK_LABEL)).map(|_| &bare[ASK_LABEL.len()..]);
-    let rest = rest.map(|r| r.trim_start_matches(['*', ':', ' ', '-'])).unwrap_or(bare);
-    if rest.is_empty() {
-        bare.into()
-    } else {
-        rest.into()
-    }
+    let Some(body) = named.or(bodies.clone().next()) else { return "no comment says what".into() };
+    let marks = ['#', '*', '_', '>', ':', '-', ' '];
+    let lines = body.lines().map(|l| l.trim_matches(marks)).filter(|l| !l.is_empty());
+    let without_label = lines.map(|l| match l.get(..ASK_LABEL.len()) {
+        Some(p) if p.eq_ignore_ascii_case(ASK_LABEL) => l[ASK_LABEL.len()..].trim_matches(marks),
+        _ => l,
+    });
+    without_label.into_iter().find(|l| !l.is_empty()).unwrap_or("no comment says what").into()
 }
