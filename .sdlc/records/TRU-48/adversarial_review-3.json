@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "stage": "adversarial_review",
+  "ticket": "TRU-48",
+  "round": 3,
+  "result": "pass",
+  "recorded_at": "2026-12-03T22:02:04.218Z",
+  "inputs": {
+    "branch": "feat/tru-48-board-colors",
+    "commit": "a2336cf",
+    "verify_record": ".sdlc/records/TRU-48/verify-4.json"
+  },
+  "agent": {
+    "name": "check-review",
+    "kind": "deterministic"
+  },
+  "checks": [
+    {
+      "name": "verify_passed",
+      "pass": true,
+      "detail": ".sdlc/records/TRU-48/verify-4.json says pass at deb6dd7"
+    },
+    {
+      "name": "same_code",
+      "pass": true,
+      "detail": "Only records changed since deb6dd7"
+    },
+    {
+      "name": "committed",
+      "pass": true,
+      "detail": "Clean at a2336cf"
+    },
+    {
+      "name": "reviewed_commit",
+      "pass": true,
+      "detail": "The reviewers read a2336cf"
+    },
+    {
+      "name": "scopes_covered",
+      "pass": true,
+      "detail": "Reviewed for security, web"
+    },
+    {
+      "name": "findings_located",
+      "pass": true,
+      "detail": "2 findings, each at a file and line"
+    },
+    {
+      "name": "blocking_judged",
+      "pass": true,
+      "detail": "0 blocking findings, each judged"
+    },
+    {
+      "name": "no_blocking_findings",
+      "pass": true,
+      "detail": "0 blocking findings refuted, 2 minor carried to the PR"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "summary": "crates/app/src/lib.rs:56: the new Stuck list is drawn above the columns' ScrollArea, and main.rs:127 puts board() in a CentralPanel that does not scroll. The list has no length cap. A ticket in an agent stage with no activity for 2 h counts as Stuck, so after a quiet night most open tickets and sub-tickets across the repos can be on it. If the Needs you and Stuck lines add up to more than the window height (a web tab on a laptop is about 700 px), the columns get no height and the end of the Stuck list is cut off with no scrollbar. The render tests use a 2400x900 harness with one Stuck item, so they never hit this.",
+      "status": "open",
+      "scope": "web"
+    },
+    {
+      "severity": "minor",
+      "summary": "crates/app/src/lib.rs:65: an empty stage's header is wrapped at EMPTY = 72 px. 'Adversarial review (0)' in strong body text is about 80 px for 'Adversarial' alone, so egui breaks the word itself ('Adversaria' / 'l review (0)'), and other long names do the same. This happens in both the desktop and web builds whenever that stage is empty, which it is in states.json. The test at crates/app/tests/board.rs:170 only measures 'Intake (0)'. I worked out the width by hand and did not render it.",
+      "status": "open",
+      "scope": "web"
+    }
+  ],
+  "decision": "Open the PR and advance to PR review",
+  "evidence": []
+}
