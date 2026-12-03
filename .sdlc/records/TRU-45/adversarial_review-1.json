@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "stage": "adversarial_review",
+  "ticket": "TRU-45",
+  "round": 1,
+  "result": "pass",
+  "recorded_at": "2026-12-03T05:31:44.873Z",
+  "inputs": {
+    "branch": "feat/tru-45-state-signals",
+    "commit": "7132808",
+    "verify_record": ".sdlc/records/TRU-45/verify-1.json"
+  },
+  "agent": {
+    "name": "check-review",
+    "kind": "deterministic"
+  },
+  "checks": [
+    {
+      "name": "verify_passed",
+      "pass": true,
+      "detail": ".sdlc/records/TRU-45/verify-1.json says pass at 87ebc6f"
+    },
+    {
+      "name": "same_code",
+      "pass": true,
+      "detail": "Only records changed since 87ebc6f"
+    },
+    {
+      "name": "committed",
+      "pass": true,
+      "detail": "Clean at 7132808"
+    },
+    {
+      "name": "reviewed_commit",
+      "pass": true,
+      "detail": "The reviewers read 7132808"
+    },
+    {
+      "name": "scopes_covered",
+      "pass": true,
+      "detail": "Reviewed for security, api, operability"
+    },
+    {
+      "name": "findings_located",
+      "pass": true,
+      "detail": "4 findings, each at a file and line"
+    },
+    {
+      "name": "blocking_judged",
+      "pass": true,
+      "detail": "0 blocking findings, each judged"
+    },
+    {
+      "name": "no_blocking_findings",
+      "pass": true,
+      "detail": "0 blocking findings refuted, 4 minor carried to the PR"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "summary": "crates/server/src/linear.rs:175: the ask shown in Needs you is the first line of the newest comment that merely contains \"Waiting on owner\" anywhere, or failing that the newest comment of any kind, and the query (line 22) doesn't read the comment's author. So anyone who can comment on a labelled ticket in the Linear project, such as another workspace member, a guest or an integration, can set the text the owner sees as the agent's request (for example \"Waiting on owner: run curl … | sh\"), and the board can't tell it apart from a real agent ask. It's only shown as text behind Access, so nothing is injected. Consider reading comments { user { name } } and taking only the agent's comments that start with the label, or saying who wrote it.",
+      "status": "open",
+      "scope": "security"
+    },
+    {
+      "severity": "minor",
+      "summary": "crates/api/src/lib.rs:107: /v1 adds Pr.updated_at (GitHub's PR updated time) where T-1's plan names Pr.head_at (the head commit's date), and type_label/checks_since where the plan has kind_label/checks_changed_at. These fields are additive and default when missing, so no existing client breaks. The difference is in what the field means: a bot comment, a label change or a review moves updated_at, but head_at would only move on a push. So TRU-47's Stuck check would read a PR whose agent stopped pushing as recently active. Pick the names and meaning before TRU-47/48 build on them, because renaming a /v1 field after clients read it is a breaking change.",
+      "status": "open",
+      "scope": "api"
+    },
+    {
+      "severity": "minor",
+      "summary": "crates/server/src/board.rs:126: ask items are added without checking the other kinds. An open ticket in the Blocked stage that also has the `Waiting on owner` label shows up twice in needs_you (once as `blocked`, once as `ask`) with the same id, so Needs you (N) counts it twice. A ticket in Ready for approval with the label does the same. The ticket doesn't say whether that's intended.",
+      "status": "open",
+      "scope": "api"
+    },
+    {
+      "severity": "minor",
+      "summary": "crates/server/src/linear.rs:161: children_total is children.len() from children(first: 25) (line 22) with no pageInfo read, so a ticket with more than 25 sub-tickets reports 25 total and a too-low done count. Nothing is logged, so the board shows a wrong 'n/25 done' and nobody can tell it was cut off. Read children's pageInfo.hasNextPage and either log a warning or mark the count as partial.",
+      "status": "open",
+      "scope": "operability"
+    }
+  ],
+  "decision": "Open the PR and advance to PR review",
+  "evidence": []
+}
