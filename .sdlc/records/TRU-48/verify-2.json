@@ -1,0 +1,170 @@
+{
+  "schema": 1,
+  "stage": "verify",
+  "ticket": "TRU-48",
+  "round": 2,
+  "result": "pass",
+  "recorded_at": "2026-12-03T21:31:14.239Z",
+  "inputs": {
+    "branch": "feat/tru-48-board-colors",
+    "commit": "56d5d5c",
+    "build_record": ".sdlc/records/TRU-48/build-2.json"
+  },
+  "agent": {
+    "name": "check-verify",
+    "kind": "deterministic"
+  },
+  "checks": [
+    {
+      "name": "build_passed",
+      "pass": true,
+      "detail": ".sdlc/records/TRU-48/build-2.json says pass at 75739de"
+    },
+    {
+      "name": "same_code",
+      "pass": true,
+      "detail": "Only records changed since 75739de"
+    },
+    {
+      "name": "committed",
+      "pass": true,
+      "detail": "Clean at 56d5d5c"
+    },
+    {
+      "name": "verified_commit",
+      "pass": true,
+      "detail": "The verifier judged 56d5d5c"
+    },
+    {
+      "name": "criteria_covered",
+      "pass": true,
+      "detail": "A verdict for each of AC-6, AC-7, AC-8, AC-9"
+    },
+    {
+      "name": "criteria_met",
+      "pass": true,
+      "detail": "Every criterion is met"
+    },
+    {
+      "name": "evidence",
+      "pass": true,
+      "detail": "21 pieces of evidence, each criterion observed running"
+    },
+    {
+      "name": "end_to_end",
+      "pass": true,
+      "detail": "Has e2e and browser evidence, which this diff needs"
+    },
+    {
+      "name": "tests_exist",
+      "pass": true,
+      "detail": "13 named tests are in the repo"
+    },
+    {
+      "name": "rerun:AC-6",
+      "pass": true,
+      "detail": "crates/app/tests/board.rs:the_summary_and_stuck_list_come_before_the_columns passed: cargo test -p board-app --test board the_summary_and_stuck_list_come_before_the_columns -- --exact"
+    },
+    {
+      "name": "rerun:AC-6",
+      "pass": true,
+      "detail": "crates/app/tests/board.rs:each_card_shows_its_state_in_its_colors_in_both_themes passed: cargo test -p board-app --test board each_card_shows_its_state_in_its_colors_in_both_themes -- --exact"
+    },
+    {
+      "name": "rerun:AC-6",
+      "pass": true,
+      "detail": "crates/core/tests/words.rs:the_summary_counts_each_state passed: cargo test -p board-core --test words the_summary_counts_each_state -- --exact"
+    },
+    {
+      "name": "rerun:AC-6",
+      "pass": true,
+      "detail": "crates/app/tests/board.rs:a_board_without_states_shows_no_summary passed: cargo test -p board-app --test board a_board_without_states_shows_no_summary -- --exact"
+    },
+    {
+      "name": "rerun:AC-7",
+      "pass": true,
+      "detail": "crates/app/tests/board.rs:each_card_shows_its_state_in_its_colors_in_both_themes passed: cargo test -p board-app --test board each_card_shows_its_state_in_its_colors_in_both_themes -- --exact"
+    },
+    {
+      "name": "rerun:AC-7",
+      "pass": true,
+      "detail": "crates/core/tests/palette.rs:each_state_has_its_own_color_that_reads_on_its_card_in_both_themes passed: cargo test -p board-core --test palette each_state_has_its_own_color_that_reads_on_its_card_in_both_themes -- --exact"
+    },
+    {
+      "name": "rerun:AC-7",
+      "pass": true,
+      "detail": "crates/core/tests/palette.rs:checks_gates_and_stages_have_their_colors_and_read_on_the_background passed: cargo test -p board-core --test palette checks_gates_and_stages_have_their_colors_and_read_on_the_background -- --exact"
+    },
+    {
+      "name": "rerun:AC-7",
+      "pass": true,
+      "detail": "crates/core/tests/palette.rs:a_merged_pr_is_green_and_an_open_one_has_its_checks_color passed: cargo test -p board-core --test palette a_merged_pr_is_green_and_an_open_one_has_its_checks_color -- --exact"
+    },
+    {
+      "name": "rerun:AC-8",
+      "pass": true,
+      "detail": "crates/app/tests/board.rs:every_card_fits_in_five_lines passed: cargo test -p board-app --test board every_card_fits_in_five_lines -- --exact"
+    },
+    {
+      "name": "rerun:AC-8",
+      "pass": true,
+      "detail": "crates/app/tests/board.rs:empty_stages_are_narrow_and_sub_tickets_fold_under_their_count passed: cargo test -p board-app --test board empty_stages_are_narrow_and_sub_tickets_fold_under_their_count -- --exact"
+    },
+    {
+      "name": "rerun:AC-8",
+      "pass": true,
+      "detail": "crates/core/tests/words.rs:priority_and_sub_ticket_progress_read_like_linear passed: cargo test -p board-core --test words priority_and_sub_ticket_progress_read_like_linear -- --exact"
+    },
+    {
+      "name": "rerun:AC-9",
+      "pass": true,
+      "detail": "crates/app/tests/board.rs:each_card_shows_its_state_in_its_colors_in_both_themes passed: cargo test -p board-app --test board each_card_shows_its_state_in_its_colors_in_both_themes -- --exact"
+    },
+    {
+      "name": "rerun:AC-9",
+      "pass": true,
+      "detail": "crates/core/tests/words.rs:each_state_and_reason_is_worded_with_its_time passed: cargo test -p board-core --test words each_state_and_reason_is_worded_with_its_time -- --exact"
+    },
+    {
+      "name": "no_blocking_findings",
+      "pass": true,
+      "detail": "2 findings, none blocking and open"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "crates/app/src/lib.rs:141: the assignee is drawn with ui.small(a) and is no longer truncated. With a long name ('Bartholomew Montgomery-Featherstonehaugh'), TRU-62 and TRU-64 grow wider than their 270 px column: the stage header's rule is shorter than the card, and the next columns are pushed right. The repo on that card is cut down to just '…' (tru48-shots-r2/long-light-crop2.png). The cards still take 5 lines. With ordinary names (Brad Booth, Alexandra Richardson) the layout holds."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "crates/app/tests/board.rs:every_card_fits_in_five_lines: the fixture's gate and PR texts are short enough to fit at 270 px. So when gate and PR go back into ui.horizontal_wrapped with .wrap() and no max width, all 10 board.rs tests still pass. The truncation that keeps long gate or PR text on one line is seen only in the browser (long2-light-crop.png), not in any test."
+    }
+  ],
+  "decision": "Advance to Adversarial review",
+  "evidence": [
+    "AC-6 test crates/app/tests/board.rs:the_summary_and_stuck_list_come_before_the_columns: PASS",
+    "AC-6 test crates/app/tests/board.rs:each_card_shows_its_state_in_its_colors_in_both_themes: PASS. FAILS when the summary counts are drawn in text_color instead of their state colors (round 1 had no test that caught this)",
+    "AC-6 test crates/core/tests/words.rs:the_summary_counts_each_state: PASS",
+    "AC-6 test crates/app/tests/board.rs:a_board_without_states_shows_no_summary: PASS. FAILS when `&& state::known(snap)` is removed from settled",
+    "AC-6 browser tru48-shots-r2/fixture-light.png, fixture-dark.png, live-dark.png, live-before-github-read-light.png (this last one is the live board after both sources had read; the file name is wrong): Above Needs you and Stuck, the colored count line reads '2 need you · 2 working · 3 stuck · 1 waiting' on the fixture and '2 need you · 2 working · 2 stuck · 4 waiting' live, in light and dark: amber, blue, red, grey",
+    "AC-6 browser tru48-shots-r2/live-snapshot-before-github-read-light.png, live-snapshot-before-github-read-dark.png, old-early.png: A live snapshot with only linear read shows 'States show once github has read', with no summary, no Stuck list and no tints. A snapshot with no states shows Needs you and the cards, with no summary line and no zeros",
+    "AC-6 e2e GET http://127.0.0.1:18490/v1/snapshot (the branch's board-server, BOARD_NO_ACCESS=1, scratch board.toml, no rollout namespace): 200. The first poll had sources=[], the next ones sources=[linear], then linear and github. Every ticket has state {kind, reason, since}",
+    "AC-7 test crates/app/tests/board.rs:each_card_shows_its_state_in_its_colors_in_both_themes: PASS. FAILS with each of these removed, one at a time: frame.fill(tint), the card stripe, the gate color, the PR checks color, the stage header color, the summary count colors, the state line color, the Type chip color",
+    "AC-7 test crates/core/tests/palette.rs:each_state_has_its_own_color_that_reads_on_its_card_in_both_themes: PASS",
+    "AC-7 test crates/core/tests/palette.rs:checks_gates_and_stages_have_their_colors_and_read_on_the_background: PASS",
+    "AC-7 test crates/core/tests/palette.rs:a_merged_pr_is_green_and_an_open_one_has_its_checks_color: PASS",
+    "AC-7 browser tru48-shots-r2/fixture-light-tru62-crop.png, fixture-dark-tru62-crop.png, live-dark-tru44-open-crop.png: Stripes and tints are amber, blue, red and grey. 'Plan round 1: pass' is green, 'Adversarial review round 1: fail' red, 'PR #22/#24 checks pending' yellow and 'PR #23 checks pass' green. Each stage header and its rule has its own color, and all of it reads in both light and dark",
+    "AC-8 test crates/app/tests/board.rs:every_card_fits_in_five_lines: PASS. FAILS when the repo is put back on its own line below gate and PR, as in the old layout, and when the sub-tickets default to open",
+    "AC-8 test crates/app/tests/board.rs:empty_stages_are_narrow_and_sub_tickets_fold_under_their_count: PASS. FAILS with the CollapsingHeader set to default_open(true)",
+    "AC-8 test crates/core/tests/words.rs:priority_and_sub_ticket_progress_read_like_linear: PASS",
+    "AC-8 browser tru48-shots-r2/fixture-light-tru62-crop.png, fixture-dark-tru62-crop.png: The TRU-62 card with every field takes 5 lines. Verify (0) and Adversarial review (0) are narrow columns with only their name and 0",
+    "AC-8 browser tru48-shots-r2/fixture-light-tru62-open-crop.png, live-dark-tru44-open-crop.png, live-light-tru44-open.png: Clicking '3/4 sub-tickets done' (fixture) or '3/5 sub-tickets done' (live TRU-44) opens the sub-tickets with their stage, state line, gate and PR",
+    "AC-8 browser tru48-shots-r2/long2-light-crop.png, long2-dark.png: Long repo, gate and PR text are cut short, not wrapped. Still 5 lines, and the card stays inside its 270 px column",
+    "AC-9 test crates/app/tests/board.rs:each_card_shows_its_state_in_its_colors_in_both_themes: PASS. It asserts the core-worded state line and the core palette color of each state's card in light and dark",
+    "AC-9 test crates/core/tests/words.rs:each_state_and_reason_is_worded_with_its_time: PASS",
+    "AC-9 browser tru48-shots-r2/fixture-light.png: The web build shows the same lines the kittest asserts: 'Working · moved 4 min ago', 'Stuck · rollout web aborted', 'Needs you · merge the PR · moved 15 min ago', 'Stuck · no activity for 3 h'"
+  ]
+}

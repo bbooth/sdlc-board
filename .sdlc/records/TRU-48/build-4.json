@@ -1,0 +1,112 @@
+{
+  "schema": 1,
+  "stage": "build",
+  "ticket": "TRU-48",
+  "round": 4,
+  "result": "pass",
+  "recorded_at": "2026-12-03T21:54:42.538Z",
+  "inputs": {
+    "branch": "feat/tru-48-board-colors",
+    "commit": "444085b"
+  },
+  "agent": {
+    "name": "check-build",
+    "kind": "deterministic"
+  },
+  "checks": [
+    {
+      "name": "branch",
+      "pass": true,
+      "detail": "feat/tru-48-board-colors"
+    },
+    {
+      "name": "has_changes",
+      "pass": true,
+      "detail": "19 files changed"
+    },
+    {
+      "name": "tests_changed",
+      "pass": true,
+      "detail": "4 test files changed with 5 code files"
+    },
+    {
+      "name": "sql_has_store_test",
+      "pass": true,
+      "detail": "No SQL changed"
+    },
+    {
+      "name": "migrations_paired",
+      "pass": true,
+      "detail": "0 new migrations, each with its down"
+    },
+    {
+      "name": "status_updated",
+      "pass": true,
+      "detail": "docs/STATUS.md changed"
+    },
+    {
+      "name": "size",
+      "pass": true,
+      "detail": "793 lines changed, counting 508 test lines at half; size M allows 800"
+    },
+    {
+      "name": "committed",
+      "pass": true,
+      "detail": "Clean at 444085b"
+    },
+    {
+      "name": "commands:cargo",
+      "pass": true,
+      "detail": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace"
+    },
+    {
+      "name": "commands:android",
+      "pass": true,
+      "detail": "cargo build -p board-ffi && ../gradlew test"
+    },
+    {
+      "name": "no_blocking_findings",
+      "pass": true,
+      "detail": "7 findings, none blocking and open"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "blocking",
+      "status": "fixed",
+      "summary": "Adversarial r2, state.rs:122: counted() skipped an epic with open sub-tickets even when the epic itself was in Needs you (Blocked or an ask), so the summary said one fewer than the Needs you list. An epic in Needs you is now counted there, its sub-tickets still by their own states. Test: an_epic_in_needs_you_is_counted_there (fails on the old rule)."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "Adversarial r2: the server's board_tickets still counts leaves only, so with an epic in Needs you the metric is one needs_you lower than the app's summary."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "Adversarial r2: a long assignee name overflows the card's first row."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "Adversarial r1/r2: the PR on a card is a clickable Label, not a Hyperlink, so screen readers lose the link role."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "Adversarial r1/r2: the fold count uses children_total, so an open epic whose sub-tickets are all closed shows '4/4 done' that opens onto nothing."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "Adversarial r1: a sub-ticket that needs the owner leaves its parent grey while folded."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "Seen live (TRU-47's rule): unstarted Todo sub-tickets in an agent stage show Stuck while they wait on a dependency. With the owner."
+    }
+  ],
+  "decision": "Advance to Verify",
+  "evidence": []
+}

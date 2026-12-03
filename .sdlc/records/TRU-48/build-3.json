@@ -1,0 +1,112 @@
+{
+  "schema": 1,
+  "stage": "build",
+  "ticket": "TRU-48",
+  "round": 3,
+  "result": "pass",
+  "recorded_at": "2026-12-03T21:36:35.271Z",
+  "inputs": {
+    "branch": "feat/tru-48-board-colors",
+    "commit": "92c1abe"
+  },
+  "agent": {
+    "name": "check-build",
+    "kind": "deterministic"
+  },
+  "checks": [
+    {
+      "name": "branch",
+      "pass": true,
+      "detail": "feat/tru-48-board-colors"
+    },
+    {
+      "name": "has_changes",
+      "pass": true,
+      "detail": "16 files changed"
+    },
+    {
+      "name": "tests_changed",
+      "pass": true,
+      "detail": "4 test files changed with 5 code files"
+    },
+    {
+      "name": "sql_has_store_test",
+      "pass": true,
+      "detail": "No SQL changed"
+    },
+    {
+      "name": "migrations_paired",
+      "pass": true,
+      "detail": "0 new migrations, each with its down"
+    },
+    {
+      "name": "status_updated",
+      "pass": true,
+      "detail": "docs/STATUS.md changed"
+    },
+    {
+      "name": "size",
+      "pass": true,
+      "detail": "786 lines changed, counting 497 test lines at half; size M allows 800"
+    },
+    {
+      "name": "committed",
+      "pass": true,
+      "detail": "Clean at 92c1abe"
+    },
+    {
+      "name": "commands:cargo",
+      "pass": true,
+      "detail": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace"
+    },
+    {
+      "name": "commands:android",
+      "pass": true,
+      "detail": "cargo build -p board-ffi && ../gradlew test"
+    },
+    {
+      "name": "no_blocking_findings",
+      "pass": true,
+      "detail": "7 findings, none blocking and open"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "blocking",
+      "status": "fixed",
+      "summary": "Adversarial r1, state.rs:105: settled()/unread() waited for every listed source, so a cluster that never reads hid states for good. They now wait only for linear and github, as the server does. Test: a_third_source_that_never_reads_does_not_hold_states_back (fails on the old rule)."
+    },
+    {
+      "severity": "minor",
+      "status": "fixed",
+      "summary": "Adversarial r1: the card id's link blue was about 2.4:1 on the red and blue light tints; it now takes the strong text color."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "Adversarial r1: the summary counts leaves, so an epic in Needs you is one short of the Needs you list."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "Adversarial r1: a sub-ticket that needs the owner leaves its parent grey while folded."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "Adversarial r1: the fold count uses children_total, so it can open onto no open sub-tickets."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "Adversarial r1: the PR on a card is a clickable Label, not a hyperlink, for screen readers."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "Seen live (TRU-47's rule): unstarted Todo sub-tickets in an agent stage show Stuck while they wait on a dependency. With the owner."
+    }
+  ],
+  "decision": "Advance to Verify",
+  "evidence": []
+}

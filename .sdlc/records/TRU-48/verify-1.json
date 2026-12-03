@@ -1,0 +1,164 @@
+{
+  "schema": 1,
+  "stage": "verify",
+  "ticket": "TRU-48",
+  "round": 1,
+  "result": "fail",
+  "recorded_at": "2026-12-03T21:02:20.960Z",
+  "inputs": {
+    "branch": "feat/tru-48-board-colors",
+    "commit": "cdb597c",
+    "build_record": ".sdlc/records/TRU-48/build-1.json"
+  },
+  "agent": {
+    "name": "check-verify",
+    "kind": "deterministic"
+  },
+  "checks": [
+    {
+      "name": "build_passed",
+      "pass": true,
+      "detail": ".sdlc/records/TRU-48/build-1.json says pass at 22033b8"
+    },
+    {
+      "name": "same_code",
+      "pass": true,
+      "detail": "Only records changed since 22033b8"
+    },
+    {
+      "name": "committed",
+      "pass": true,
+      "detail": "Clean at cdb597c"
+    },
+    {
+      "name": "verified_commit",
+      "pass": true,
+      "detail": "The verifier judged cdb597c"
+    },
+    {
+      "name": "criteria_covered",
+      "pass": true,
+      "detail": "A verdict for each of AC-6, AC-7, AC-8, AC-9"
+    },
+    {
+      "name": "criteria_met",
+      "pass": false,
+      "detail": "AC-7 is not_met (Desktop and web only; the Android part is left to TRU-49. In the browser the behavior is right in light and dark: amber, blue, red and grey stripes and tints; gates green or red; PR checks green, yellow or red; a colored header and rule for each stage (fixture-light.png, fixture-dark.png, live-*.png). I recomputed the palette's contrast and the claims hold. Ink on its own tint is at least 4.51 (light Needs you) and ink on the background at least 4.73. The lowest gate, check or Type color on any card tint is 3.95 (Bug on the light Stuck tint). But no app test fails when these colors are removed. each_card_shows_its_state_in_its_colors_in_both_themes only calls the card_colors() helper, never what is painted. Each of these mutations kept all 8 board.rs tests passing: no tint fill, no stripe, gate in plain color, checks in plain color, stage headers in plain color. So the criterion has no test that fails without the change (constitution, Quality).); AC-8 is not_met (Desktop and web only; the Android part is left to TRU-49. These parts are met and seen in the browser: an empty stage is a narrow column with its name and 0 (in the test, empty < 100 px and full > 200 px; the test fails with EMPTY set to CARD); the Type chip in color; priority; assignee; '3/4 sub-tickets done', folded until clicked (live-*-tru44-open.png, fixture-*-tru62-open.png; the test fails when the header defaults to open). The 'at most five lines' part fails. Repo, gate and PR share one horizontal_wrapped line in a 212 px card, and it wraps whenever a ticket has both a gate and a PR. I gave the AC-8 ticket (TRU-62: Type, priority, assignee, 3/4 sub-tickets) a gate 'Adversarial review round 1: pass' and 'PR #24 checks pending'. The card drew six lines: id and chips, title, state, repo and gate, PR, sub-tickets (fixture-ac8-with-pr-crop.png). The fixture's TRU-64 (gate and PR, no sub-tickets) already wraps the PR onto a fifth line. No test checks the line count. A long repo name also wraps (fixture-long-light.png).)"
+    },
+    {
+      "name": "evidence",
+      "pass": true,
+      "detail": "15 pieces of evidence, each criterion observed running"
+    },
+    {
+      "name": "end_to_end",
+      "pass": true,
+      "detail": "Has e2e and browser evidence, which this diff needs"
+    },
+    {
+      "name": "tests_exist",
+      "pass": true,
+      "detail": "9 named tests are in the repo"
+    },
+    {
+      "name": "rerun:AC-6",
+      "pass": true,
+      "detail": "crates/app/tests/board.rs:the_summary_and_stuck_list_come_before_the_columns passed: cargo test -p board-app --test board the_summary_and_stuck_list_come_before_the_columns -- --exact"
+    },
+    {
+      "name": "rerun:AC-6",
+      "pass": true,
+      "detail": "crates/core/tests/words.rs:the_summary_counts_each_state passed: cargo test -p board-core --test words the_summary_counts_each_state -- --exact"
+    },
+    {
+      "name": "rerun:AC-7",
+      "pass": true,
+      "detail": "crates/app/tests/board.rs:each_card_shows_its_state_in_its_colors_in_both_themes passed: cargo test -p board-app --test board each_card_shows_its_state_in_its_colors_in_both_themes -- --exact"
+    },
+    {
+      "name": "rerun:AC-7",
+      "pass": true,
+      "detail": "crates/core/tests/palette.rs:each_state_has_its_own_color_that_reads_on_its_card_in_both_themes passed: cargo test -p board-core --test palette each_state_has_its_own_color_that_reads_on_its_card_in_both_themes -- --exact"
+    },
+    {
+      "name": "rerun:AC-7",
+      "pass": true,
+      "detail": "crates/core/tests/palette.rs:checks_gates_and_stages_have_their_colors_and_read_on_the_background passed: cargo test -p board-core --test palette checks_gates_and_stages_have_their_colors_and_read_on_the_background -- --exact"
+    },
+    {
+      "name": "rerun:AC-8",
+      "pass": true,
+      "detail": "crates/app/tests/board.rs:empty_stages_are_narrow_and_sub_tickets_fold_under_their_count passed: cargo test -p board-app --test board empty_stages_are_narrow_and_sub_tickets_fold_under_their_count -- --exact"
+    },
+    {
+      "name": "rerun:AC-8",
+      "pass": true,
+      "detail": "crates/core/tests/words.rs:priority_and_sub_ticket_progress_read_like_linear passed: cargo test -p board-core --test words priority_and_sub_ticket_progress_read_like_linear -- --exact"
+    },
+    {
+      "name": "rerun:AC-9",
+      "pass": true,
+      "detail": "crates/app/tests/board.rs:each_card_shows_its_state_in_its_colors_in_both_themes passed: cargo test -p board-app --test board each_card_shows_its_state_in_its_colors_in_both_themes -- --exact"
+    },
+    {
+      "name": "rerun:AC-9",
+      "pass": true,
+      "detail": "crates/core/tests/words.rs:each_state_and_reason_is_worded_with_its_time passed: cargo test -p board-core --test words each_state_and_reason_is_worded_with_its_time -- --exact"
+    },
+    {
+      "name": "no_blocking_findings",
+      "pass": false,
+      "detail": "2 open: crates/app/tests/board.rs:each_card_shows_its_state_in_its_colors_in_both_themes checks only the board_app::card_colors() helper, not what is drawn. In crates/app/src/lib.rs I removed frame.fill(tint) (line 114), the card stripe (154), the gate color (184), the checks color (188), the stage header color (65) and the summary count colors (89), one at a time. All 8 board.rs tests still passed each time. AC-7, and the color part of AC-6, have no app test that fails without the change.; crates/app/src/lib.rs:183-186 (card): AC-8's 'at most five lines' fails. Repo, gate and PR wrap in the 212 px card whenever a ticket has both a gate and a PR. The AC-8 ticket with a gate and a PR drew six lines in Chromium (/tmp/claude-0/-home-user/f4770040-edda-5835-86f7-b7b04962e577/scratchpad/tru48-shots/fixture-ac8-with-pr-crop.png). No test asserts the line count."
+    }
+  ],
+  "findings": [
+    {
+      "severity": "blocking",
+      "status": "open",
+      "summary": "crates/app/tests/board.rs:each_card_shows_its_state_in_its_colors_in_both_themes checks only the board_app::card_colors() helper, not what is drawn. In crates/app/src/lib.rs I removed frame.fill(tint) (line 114), the card stripe (154), the gate color (184), the checks color (188), the stage header color (65) and the summary count colors (89), one at a time. All 8 board.rs tests still passed each time. AC-7, and the color part of AC-6, have no app test that fails without the change."
+    },
+    {
+      "severity": "blocking",
+      "status": "open",
+      "summary": "crates/app/src/lib.rs:183-186 (card): AC-8's 'at most five lines' fails. Repo, gate and PR wrap in the 212 px card whenever a ticket has both a gate and a PR. The AC-8 ticket with a gate and a PR drew six lines in Chromium (/tmp/claude-0/-home-user/f4770040-edda-5835-86f7-b7b04962e577/scratchpad/tru48-shots/fixture-ac8-with-pr-crop.png). No test asserts the line count."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "crates/core/src/state.rs:575 settled() only checks the sources listed in the snapshot. The server lists a source only after its first read, so before GitHub's first read the app shows states and the Stuck list instead of 'States show once github has read'. Seen live: the branch server's early snapshot had sources=[linear] only and the web build drew the summary and Stuck (2) (live-snapshot-before-github-read-light.png). The server's own readiness check uses its expected sources ['linear','github'], so the client and server disagree; the docs/STATUS.md claim 'Until every source has read once the app says so' doesn't hold for that window."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "crates/app/src/lib.rs:65-70: a snapshot from a server before states existed (no state field) shows '0 need you · 0 working · 0 stuck · 0 waiting' above a non-empty 'Needs you (2)' list, because settled() is true and every ticket counts as no state (fixture-old-light.png). It should say the states are unavailable instead of showing zeros."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "crates/app/src/lib.rs:56: Stuck list items are not truncated. With long titles the Stuck frame stretched across the whole 2000 px viewport (fixture-long-light.png), while card titles do truncate."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "crates/app/src/lib.rs:228: 'a merged PR is colored as passing' is decided in the egui client, not in board_core::palette, so Android (TRU-49) has to repeat it. That goes against AC-9's aim that clients only draw."
+    }
+  ],
+  "decision": "Back to Build: fix, pass the Build gate again, then re-verify",
+  "evidence": [
+    "AC-6 test crates/app/tests/board.rs:the_summary_and_stuck_list_come_before_the_columns: PASS. FAILS with summary(ui, snap) removed and with the Stuck list turned off. PASSES with the summary counts drawn in text_color instead of their state colors.",
+    "AC-6 test crates/core/tests/words.rs:the_summary_counts_each_state: PASS",
+    "AC-6 browser /tmp/claude-0/-home-user/f4770040-edda-5835-86f7-b7b04962e577/scratchpad/tru48-shots/live-light.png, live-dark.png, fixture-light.png, fixture-dark.png: The colored count line is above Needs you and Stuck in the light and dark themes, on the live server and on the states.json fixture.",
+    "AC-6 e2e GET http://127.0.0.1:18480/v1/snapshot (branch board-server): 200. Every ticket has state {kind, reason, since}, e.g. TRU-44 stuck/sub_tickets with subject TRU-49.",
+    "AC-7 test crates/app/tests/board.rs:each_card_shows_its_state_in_its_colors_in_both_themes: PASS. Also PASSES with frame.fill(tint) removed, with the card stripe removed, with the gate, checks or stage colors removed: the test cannot fail for the drawn colors.",
+    "AC-7 test crates/core/tests/palette.rs:each_state_has_its_own_color_that_reads_on_its_card_in_both_themes: PASS. Independent WCAG recompute: minimum ink/tint 4.51, ink/background 4.73.",
+    "AC-7 test crates/core/tests/palette.rs:checks_gates_and_stages_have_their_colors_and_read_on_the_background: PASS",
+    "AC-7 browser /tmp/claude-0/-home-user/f4770040-edda-5835-86f7-b7b04962e577/scratchpad/tru48-shots/fixture-light.png, fixture-dark.png, live-light.png, live-dark.png: Each card has its state's stripe and tint. 'PR #22 checks pending' is yellow, 'PR #23 checks pass' green, 'Adversarial review round 1: fail' red, 'Plan round 1: pass' green. Every stage header has its own color, and all of it reads in both themes.",
+    "AC-8 test crates/app/tests/board.rs:empty_stages_are_narrow_and_sub_tickets_fold_under_their_count: PASS. FAILS with empty columns at CARD width and with the sub-tickets open by default. It does not check the card's line count.",
+    "AC-8 test crates/core/tests/words.rs:priority_and_sub_ticket_progress_read_like_linear: PASS",
+    "AC-8 browser /tmp/claude-0/-home-user/f4770040-edda-5835-86f7-b7b04962e577/scratchpad/tru48-shots/fixture-ac8-with-pr-crop.png (from fixture-ac8-with-pr-light.png): The TRU-62 card with a Type chip, priority, assignee, gate, PR and 3/4 sub-tickets takes 6 lines: 'PR #24 checks pending' wraps below 'bbooth/sdlc-board Adversarial review round 1: pass'.",
+    "AC-8 browser /tmp/claude-0/-home-user/f4770040-edda-5835-86f7-b7b04962e577/scratchpad/tru48-shots/live-light-tru44-open.png, live-dark-tru44-open.png, fixture-light-tru62-open.png, fixture-dark-tru62-open.png, fixture-empty-light.png: Empty stages are narrow with their name and 0, including on an empty board. Sub-tickets are folded under 'N/M sub-tickets done' and appear with their state line and gate after a click.",
+    "AC-9 test crates/app/tests/board.rs:each_card_shows_its_state_in_its_colors_in_both_themes: PASS. It asserts the core-worded state line for each state's card in light and dark.",
+    "AC-9 test crates/core/tests/words.rs:each_state_and_reason_is_worded_with_its_time: PASS",
+    "AC-9 browser /tmp/claude-0/-home-user/f4770040-edda-5835-86f7-b7b04962e577/scratchpad/tru48-shots/fixture-light.png: The web build shows the same lines as the kittest asserts, e.g. 'Working · moved 4 min ago', 'Stuck · rollout web aborted', 'Waiting · in Outcome · moved 3 h ago'."
+  ]
+}

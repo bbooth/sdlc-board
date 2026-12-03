@@ -1,0 +1,112 @@
+{
+  "schema": 1,
+  "stage": "build",
+  "ticket": "TRU-48",
+  "round": 2,
+  "result": "pass",
+  "recorded_at": "2026-12-03T21:10:22.961Z",
+  "inputs": {
+    "branch": "feat/tru-48-board-colors",
+    "commit": "75739de"
+  },
+  "agent": {
+    "name": "check-build",
+    "kind": "deterministic"
+  },
+  "checks": [
+    {
+      "name": "branch",
+      "pass": true,
+      "detail": "feat/tru-48-board-colors"
+    },
+    {
+      "name": "has_changes",
+      "pass": true,
+      "detail": "13 files changed"
+    },
+    {
+      "name": "tests_changed",
+      "pass": true,
+      "detail": "4 test files changed with 5 code files"
+    },
+    {
+      "name": "sql_has_store_test",
+      "pass": true,
+      "detail": "No SQL changed"
+    },
+    {
+      "name": "migrations_paired",
+      "pass": true,
+      "detail": "0 new migrations, each with its down"
+    },
+    {
+      "name": "status_updated",
+      "pass": true,
+      "detail": "docs/STATUS.md changed"
+    },
+    {
+      "name": "size",
+      "pass": true,
+      "detail": "784 lines changed, counting 484 test lines at half; size M allows 800"
+    },
+    {
+      "name": "committed",
+      "pass": true,
+      "detail": "Clean at 75739de"
+    },
+    {
+      "name": "commands:cargo",
+      "pass": true,
+      "detail": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace"
+    },
+    {
+      "name": "commands:android",
+      "pass": true,
+      "detail": "cargo build -p board-ffi && ../gradlew test"
+    },
+    {
+      "name": "no_blocking_findings",
+      "pass": true,
+      "detail": "7 findings, none blocking and open"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "blocking",
+      "status": "fixed",
+      "summary": "AC-7 (Verify r1): the color test checked card_colors(), not the paint. board.rs now reads egui's painted shapes: each card's 4 px stripe and its fill, and the color of the state line, gate, checks, Type chip, stage headers and summary counts, in light and dark. Removing the tint, stripe, gate color, checks color, header color or summary colors each fails a test."
+    },
+    {
+      "severity": "blocking",
+      "status": "fixed",
+      "summary": "AC-8 (Verify r1): repo, gate and PR wrapped onto a sixth line. Gate and PR now share one unwrapped line that cuts short (gate at most 55%), the repo moves to the first line by name (words::repo_name), and the card is 270 px. every_card_fits_in_five_lines counts painted lines per card; the fixture's TRU-62 has Type, priority, assignee, gate, PR and sub-tickets in exactly 5. Restoring the wrapped row fails it with 6."
+    },
+    {
+      "severity": "minor",
+      "status": "fixed",
+      "summary": "settled() trusted the listed sources; it now requires linear and github to be listed and read (state::unread)."
+    },
+    {
+      "severity": "minor",
+      "status": "fixed",
+      "summary": "An old server with no states showed '0 need you · ...'; state::known hides the summary then (a_board_without_states_shows_no_summary)."
+    },
+    {
+      "severity": "minor",
+      "status": "fixed",
+      "summary": "Needs you and Stuck items ran across the board; the lists wrap at 760 px."
+    },
+    {
+      "severity": "minor",
+      "status": "fixed",
+      "summary": "'A merged PR is green' lived in the egui client; it is palette::pr in the core."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "Seen live (TRU-47's rule): unstarted Todo sub-tickets in an agent stage show Stuck while they wait on a dependency. Asked the owner whether to make them Waiting in a follow-up."
+    }
+  ],
+  "decision": "Advance to Verify",
+  "evidence": []
+}

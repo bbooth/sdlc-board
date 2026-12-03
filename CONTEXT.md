@@ -3,8 +3,10 @@
 The board's words for what it shows. The pipeline's own words (stage,
 gate, spec, Outcome) are in bbooth/agentic-sdlc.
 
-- **Card:** one ticket on the board, in its stage's column, with its
-  sub-tickets under it.
+- **Card:** one ticket on the board, in its stage's column, colored by its
+  state, with its sub-tickets folded under it.
+- **Summary:** the line at the top counting tickets in each state. A ticket
+  with open sub-tickets is counted through them, not itself.
 - **Needs you:** what waits on the owner: a spec to approve, a green PR to
   merge, a blocked ticket, or an **ask**.
 - **Ask:** something an agent asked the owner for outside a sign-off (try
