@@ -4,5 +4,5 @@ helm:
     value: ghcr.io/bbooth/sdlc-board
     forcestring: true
   - name: image.tag
-    value: latest@sha256:d3f52a5829b530897e7d3d8751a7024638f80019b4c9afd1f448630d9dd4b052
+    value: latest@sha256:226ac07efc52525a0691d5b0254ec592661cc4bbbee53e96b6ad77e650ee5428
     forcestring: true
