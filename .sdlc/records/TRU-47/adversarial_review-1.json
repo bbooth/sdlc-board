@@ -1,0 +1,111 @@
+{
+  "schema": 1,
+  "stage": "adversarial_review",
+  "ticket": "TRU-47",
+  "round": 1,
+  "result": "fail",
+  "recorded_at": "2026-12-03T06:09:55.683Z",
+  "inputs": {
+    "branch": "feat/tru-47-ticket-state",
+    "commit": "7f4e670",
+    "verify_record": ".sdlc/records/TRU-47/verify-1.json"
+  },
+  "agent": {
+    "name": "check-review",
+    "kind": "deterministic"
+  },
+  "checks": [
+    {
+      "name": "verify_passed",
+      "pass": true,
+      "detail": ".sdlc/records/TRU-47/verify-1.json says pass at e951cdb"
+    },
+    {
+      "name": "same_code",
+      "pass": true,
+      "detail": "Only records changed since e951cdb"
+    },
+    {
+      "name": "committed",
+      "pass": true,
+      "detail": "Clean at 7f4e670"
+    },
+    {
+      "name": "reviewed_commit",
+      "pass": true,
+      "detail": "The reviewers read 7f4e670"
+    },
+    {
+      "name": "scopes_covered",
+      "pass": true,
+      "detail": "Reviewed for security, api, operability"
+    },
+    {
+      "name": "findings_located",
+      "pass": true,
+      "detail": "7 findings, each at a file and line"
+    },
+    {
+      "name": "blocking_judged",
+      "pass": true,
+      "detail": "3 blocking findings, each judged"
+    },
+    {
+      "name": "no_blocking_findings",
+      "pass": false,
+      "detail": "3 stand: [api] /home/user/sdlc-board/crates/server/src/board.rs:129: needs_you() now leaves out the `ask` entry for any ticket that is already listed, such as a Blocked ticket. That ticket used to have two entries, 'Blocked: TRU-11 …' and 'Asked: TRU-11 … · pick a fix'. Now it has only 'Blocked: TRU-11 <title>', and that entry's `detail` is None. No current client shows the question anywhere else: grep finds no use of `Ticket.ask` in crates/app, crates/ffi or android. So on desktop, web and Android the owner sees the ticket is blocked but no longer sees what the agent asked. That undoes TRU-45's 'an ask shows in Needs you until the label comes off' for Blocked tickets. It is also outside TRU-47's Changes list, and the ticket doesn't call for it. To fix, keep the ask's text: put it in the blocked entry's `detail`, or don't merge the two entries.; [operability] crates/core/src/state.rs:77: state::of never checks whether the sources are current. When a source keeps failing, refresh (sources.rs) keeps that source's last good data, but generated_at keeps moving. Example: the Linear key expires or GitHub rate-limits for over 2 h. Every ticket in an agent stage then turns Stuck with reaso"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "blocking",
+      "summary": "/home/user/sdlc-board/crates/server/src/board.rs:129: needs_you() now leaves out the `ask` entry for any ticket that is already listed, such as a Blocked ticket. That ticket used to have two entries, 'Blocked: TRU-11 …' and 'Asked: TRU-11 … · pick a fix'. Now it has only 'Blocked: TRU-11 <title>', and that entry's `detail` is None. No current client shows the question anywhere else: grep finds no use of `Ticket.ask` in crates/app, crates/ffi or android. So on desktop, web and Android the owner sees the ticket is blocked but no longer sees what the agent asked. That undoes TRU-45's 'an ask shows in Needs you until the label comes off' for Blocked tickets. It is also outside TRU-47's Changes list, and the ticket doesn't call for it. To fix, keep the ask's text: put it in the blocked entry's `detail`, or don't merge the two entries.",
+      "status": "open",
+      "scope": "api",
+      "reason": "The diff against origin/main confirms it. board.rs:129-131 builds `listed` from the ids already in `out` (approve, merge, blocked) and drops the ask entry for those ids. The blocked entry comes from `item(\"blocked\", …)` at board.rs:128 and has no `detail`. The only place the ask text reaches a client is `words::needs_you` (crates/core/src/words.rs:61), and it prints `n.detail`. Nothing in crates/app, crates/ffi, crates/core/src or android reads `Ticket.ask`. The new core state only carries the code \"ask\" as its reason (crates/core/tests/state.rs:44), not the question. So a Blocked ticket, or one waiting for approval or merge, that carries the label now shows without what the agent asked. TRU-47's Changes list does not include board.rs needs_you. Folding in TRU-45's duplicate finding explains why the change was made, but it does not stop the text being lost.",
+      "judged": "confirmed"
+    },
+    {
+      "severity": "minor",
+      "summary": "/home/user/sdlc-board/crates/server/src/github.rs:254: `head_at` is never read for a merged PR that has no earlier read, for example after the server restarts. board.rs:67 also no longer uses the PR's `updated_at`. So merging stops counting as last activity for a ticket in Rollout. Unless Linear or a gate record changes, the snapshot's `last_activity` is older than before, with no change to the schema, and the ticket can turn Stuck 'no activity' sooner while its rollout is in progress.",
+      "status": "open",
+      "scope": "api"
+    },
+    {
+      "severity": "minor",
+      "summary": "/home/user/sdlc-board/crates/core/src/state.rs:70: `rollout_failed` sets `since: None`. The API doc at /home/user/sdlc-board/crates/api/src/lib.rs:85-101 says `since` is 'Unix seconds the reason holds since', and the other Stuck reasons all fill it in. A client that TRU-48/49 builds to show 'stuck for X' will get nothing for a failed rollout, and the doc doesn't say that can happen. Either fill `since` in or document that it can be None for this reason.",
+      "status": "open",
+      "scope": "api"
+    },
+    {
+      "severity": "blocking",
+      "summary": "crates/core/src/state.rs:77: state::of never checks whether the sources are current. When a source keeps failing, refresh (sources.rs) keeps that source's last good data, but generated_at keeps moving. Example: the Linear key expires or GitHub rate-limits for over 2 h. Every ticket in an agent stage then turns Stuck with reason no_activity, or checks_pending when the frozen PR checks were pending. sources.rs:139 logs each one as 'ticket is stuck' and bumps board_tickets_turned_stuck_total. So a board-side read outage is reported as 'no activity for N h' on every card, and the counts and logs blame the agents. The source error only appears in snapshot.sources and board_source_age. The state should not call a ticket Stuck, or should give a different reason, when a source it depends on hasn't had a good read within the threshold.",
+      "status": "open",
+      "scope": "operability",
+      "reason": "The path is reachable as described. refresh (sources.rs:207-210) keeps part.read when a read fails and only sets last_error. snapshot (sources.rs:130) calls state::fill with snap.generated_at = now() (sources.rs:152). state::of (state.rs:39-78) only looks at t.last_activity, pr.checks_since and pr.head_at against now; it never sees SourceStatus or last_good. So frozen data ages into Stuck no_activity (state.rs:77) or checks_pending (state.rs:65-66), and sources.rs:138-141 logs each one and increments turned_stuck. The only freshness signal is words::stale, used by the app's banner (crates/app/src/lib.rs:13). It tells the person reading the board that a source is stale, but it does not change the state, the board_tickets counts or the Stuck log. So the finding stands for the server's states, metrics and logs; the cards are partly offset by the banner.",
+      "judged": "confirmed"
+    },
+    {
+      "severity": "blocking",
+      "summary": "crates/server/src/sources.rs:214: main.rs starts the Linear and GitHub sources at the same time, and every refresh now builds the snapshot and logs new Stuck tickets. On each pod start (every deploy, and every settings change, which restarts the pod), the stuck set starts empty and whichever source finishes first is snapshotted alone. Say Linear finishes first: tickets in PR review or Rollout have no PR yet, so no head_at and no PR gate. last_activity falls back to issue.updated_at, which is often over 2 h old because the agent is pushing commits, not touching Linear. Those tickets are logged 'ticket is stuck' (no_activity) and counted in board_tickets_turned_stuck_total. Seconds later GitHub's read arrives and they go back to Working. Result: a burst of false Stuck logs and counter increments on every rollout, plus a second log for tickets that really were Stuck before the restart. Nothing should be logged or counted as turning Stuck until every configured source has had its first read.",
+      "status": "open",
+      "scope": "operability",
+      "reason": "main.rs:31 and :46 spawn sources::run for Linear and GitHub separately. Each refresh ends with state.snapshot() (sources.rs:214), and nothing checks that every source has had its first read. If Linear's read lands first, board() (sources.rs:146-163) has issues but no PRs. pr_for then returns None, so nest's last_activity (board.rs:67) is just the max of issue.updated_at and the issue's Linear gate comments. A ticket quiet in Linear for over 2 h is Stuck no_activity (state.rs:77). The stuck set starts empty (sources.rs:114), so sources.rs:138-141 logs it and increments turned_stuck. Once GitHub's read adds head_at, the ticket goes back to Working. The stuck set lives only in memory, so a ticket that was really Stuck before the restart is logged and counted again. If GitHub happens to finish first there are no issues and no tickets, so the burst depends on Linear winning the race, which it likely does because GitHub's read covers more.",
+      "judged": "confirmed"
+    },
+    {
+      "severity": "minor",
+      "summary": "crates/server/src/github.rs:252: if the head commit read fails (a transient error or rate limit), head_at is None for that read, so the PR's pushes drop out of last_activity (board.rs nest). A ticket whose only recent activity is pushes can briefly flip to Stuck no_activity, which is logged and counted, and flips back on the next good read. The failure itself is logged by failed(), but nothing tells you the Stuck came from a missing head_at rather than real inactivity.",
+      "status": "open",
+      "scope": "operability"
+    },
+    {
+      "severity": "minor",
+      "summary": "crates/server/src/sources.rs:123: every /v1/snapshot request and every source refresh now holds the stuck Mutex while it builds the whole board (board() plus fill for every ticket). Concurrent requests are serialized behind each other and behind refreshes. The board is small today, so this is a latency risk rather than a fault, but request_duration will show it first.",
+      "status": "open",
+      "scope": "operability"
+    }
+  ],
+  "decision": "Back to Build: fix what stands, then Build, Verify and review again",
+  "evidence": []
+}
