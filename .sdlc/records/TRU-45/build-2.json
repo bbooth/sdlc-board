@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "stage": "build",
+  "ticket": "TRU-45",
+  "round": 2,
+  "result": "pass",
+  "recorded_at": "2026-12-03T05:19:26.595Z",
+  "inputs": {
+    "branch": "feat/tru-45-state-signals",
+    "commit": "df3fe48"
+  },
+  "agent": {
+    "name": "check-build",
+    "kind": "deterministic"
+  },
+  "checks": [
+    {
+      "name": "branch",
+      "pass": true,
+      "detail": "feat/tru-45-state-signals"
+    },
+    {
+      "name": "has_changes",
+      "pass": true,
+      "detail": "15 files changed"
+    },
+    {
+      "name": "tests_changed",
+      "pass": true,
+      "detail": "5 test files changed with 7 code files"
+    },
+    {
+      "name": "sql_has_store_test",
+      "pass": true,
+      "detail": "No SQL changed"
+    },
+    {
+      "name": "migrations_paired",
+      "pass": true,
+      "detail": "0 new migrations, each with its down"
+    },
+    {
+      "name": "status_updated",
+      "pass": true,
+      "detail": "docs/STATUS.md changed"
+    },
+    {
+      "name": "size",
+      "pass": true,
+      "detail": "309 lines changed, counting 180 test lines at half; size M allows 800"
+    },
+    {
+      "name": "committed",
+      "pass": true,
+      "detail": "Clean at df3fe48"
+    },
+    {
+      "name": "commands:cargo",
+      "pass": true,
+      "detail": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace"
+    },
+    {
+      "name": "commands:android",
+      "pass": true,
+      "detail": "cargo build -p board-ffi && ../gradlew test"
+    },
+    {
+      "name": "no_blocking_findings",
+      "pass": true,
+      "detail": "0 findings, none blocking and open"
+    }
+  ],
+  "findings": [],
+  "decision": "Advance to Verify",
+  "evidence": []
+}
