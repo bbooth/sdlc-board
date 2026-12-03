@@ -22,7 +22,7 @@ fn pair(kind: &str, reason: &str) -> (String, String) {
 fn an_agent_stage_moved_recently_is_working_and_quiet_too_long_is_stuck() {
     for stage in AGENT_STAGES {
         assert_eq!(of(&ticket(stage, Some(29 * MIN))), pair("working", "moved"), "{stage}");
-        assert_eq!(of(&ticket(stage, Some(31 * MIN))), pair("waiting", "quiet"), "{stage}");
+        assert_eq!(of(&ticket(stage, Some(31 * MIN))), pair("working", "quiet"), "{stage}");
         assert_eq!(of(&ticket(stage, Some(121 * MIN))), pair("stuck", "no_activity"), "{stage}");
         assert_eq!(of(&ticket(stage, None)), pair("stuck", "no_activity"), "{stage}: nothing on record");
     }
@@ -70,7 +70,9 @@ fn a_failure_nobody_fixes_is_stuck_even_with_recent_activity() {
 fn other_thresholds_move_the_lines() {
     let th = Thresholds { working: 5 * MIN, stuck: 10 * MIN, ci: 2 * MIN };
     let at = |quiet| state::of(&ticket("Build", Some(quiet)), None, NOW, &th).kind;
-    assert_eq!([at(4 * MIN), at(6 * MIN), at(11 * MIN)], ["working", "waiting", "stuck"]);
+    let reason = |quiet| state::of(&ticket("Build", Some(quiet)), None, NOW, &th).reason;
+    assert_eq!([at(4 * MIN), at(6 * MIN), at(11 * MIN)], ["working", "working", "stuck"]);
+    assert_eq!([reason(4 * MIN), reason(6 * MIN)], ["moved", "quiet"]);
     let s = state::of(&with_pr(Checks::Fail, 3 * MIN, 3 * MIN), None, NOW, &th);
     assert_eq!(s.reason, "ci_red");
 }

@@ -72,7 +72,8 @@ pub fn of(t: &Ticket, owner: Option<&str>, now: i64, th: &Thresholds) -> TicketS
     let last = t.last_activity;
     match last.map(|at| now - at) {
         Some(quiet) if quiet <= th.working => state("working", "moved", None, last),
-        Some(quiet) if quiet <= th.stuck => state("waiting", "quiet", None, last),
+        // Still the agent's turn and not yet Stuck: CI running, a long build.
+        Some(quiet) if quiet <= th.stuck => state("working", "quiet", None, last),
         _ => state("stuck", "no_activity", None, last),
     }
 }

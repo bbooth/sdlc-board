@@ -118,6 +118,9 @@ impl State {
     /// The board now, each ticket with its state. It also counts the states
     /// for `/metrics` and logs each ticket the read it turns Stuck.
     pub fn snapshot(&self) -> Snapshot {
+        // Held from the read to the store, so two snapshots at once can't
+        // log the same ticket twice by storing in the other order.
+        let mut was = self.stuck.lock().unwrap_or_else(|e| e.into_inner());
         let mut snap = self.board();
         let owner: std::collections::HashMap<String, String> =
             snap.needs_you.iter().map(|n| (n.id.clone(), n.kind.clone())).collect();
@@ -132,7 +135,6 @@ impl State {
         self.metrics.tickets(&counts);
         let now_stuck: BTreeSet<String> =
             all.iter().filter(|(_, s)| s.kind == "stuck").map(|(id, _)| id.clone()).collect();
-        let mut was = self.stuck.lock().unwrap_or_else(|e| e.into_inner());
         for (id, s) in all.iter().filter(|(id, s)| s.kind == "stuck" && !was.contains(id)) {
             tracing::warn!(ticket = %id, reason = %s.reason, subject = s.subject, since = s.since, "ticket is stuck");
             self.metrics.turned_stuck(&s.reason);

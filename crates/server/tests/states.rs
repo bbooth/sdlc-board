@@ -58,14 +58,14 @@ async fn every_ticket_gets_a_state_and_the_states_are_counted() {
     let mut kinds = kinds;
     kinds.sort();
     let want =
-        [("TRU-1", "needs_you"), ("TRU-2", "working"), ("TRU-3", "stuck"), ("TRU-4", "waiting"), ("TRU-5", "waiting")];
+        [("TRU-1", "needs_you"), ("TRU-2", "working"), ("TRU-3", "stuck"), ("TRU-4", "working"), ("TRU-5", "waiting")];
     assert_eq!(kinds, want.map(|(a, b)| (a.to_string(), b.to_string())));
 
     let text = metrics(state.clone()).await;
     assert_eq!(value(&text, r#"board_tickets{state="needs_you"}"#), 1.0);
-    assert_eq!(value(&text, r#"board_tickets{state="working"}"#), 1.0);
+    assert_eq!(value(&text, r#"board_tickets{state="working"}"#), 2.0);
     assert_eq!(value(&text, r#"board_tickets{state="stuck"}"#), 1.0);
-    assert_eq!(value(&text, r#"board_tickets{state="waiting"}"#), 2.0);
+    assert_eq!(value(&text, r#"board_tickets{state="waiting"}"#), 1.0);
 }
 
 #[tokio::test]

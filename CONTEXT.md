@@ -15,12 +15,13 @@ gate, spec, Outcome) are in bbooth/agentic-sdlc.
   ticket, a push to its PR, and a gate recorded for it.
 - **State:** whose turn a ticket is, one of the four below. The server
   works it out with the thresholds in `board.toml` (`[thresholds]`).
-- **Working:** an agent's turn (Spec through Rollout), and its last
-  activity is within the working threshold (30 minutes).
+- **Working:** an agent's turn (Spec through Rollout) and not Stuck. It
+  "moved" if its last activity is within the working threshold (30
+  minutes), and is "quiet" after that until the stuck threshold.
 - **Stuck:** an agent's turn and nothing has moved for the stuck
   threshold (2 hours), or something failed that nobody is fixing: checks
   red or pending for the CI threshold (1 hour), or a failed rollout.
-- **Waiting:** nobody has to act yet: waiting on time, such as an
-  Outcome window, or an agent's turn that has gone quiet but isn't Stuck.
+- **Waiting:** neither the owner's nor an agent's turn: waiting on time,
+  such as an Outcome window.
 - A ticket with open sub-tickets takes its state from them: Stuck if one
   is, Working if one is, otherwise Waiting.

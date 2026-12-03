@@ -88,9 +88,9 @@ pub struct Ticket {
 pub struct TicketState {
     pub kind: String,
     /// Needs you: the Needs you kind (`approve`, `merge`, `blocked`, `ask`).
-    /// Working: `moved`. Stuck: `no_activity`, `ci_red`, `checks_pending`
-    /// or `rollout_failed`. Waiting: `quiet` (an agent's turn, not yet
-    /// stuck) or the stage it waits in. A ticket with open sub-tickets:
+    /// Working: `moved`, or `quiet` (no move within the working threshold,
+    /// not yet Stuck). Stuck: `no_activity`, `ci_red`, `checks_pending` or
+    /// `rollout_failed`. Waiting: the stage it waits in. A ticket with open sub-tickets:
     /// `sub_tickets`, with the one that set it as the subject.
     pub reason: String,
     /// What the reason is about, e.g. the failed rollout's name.
