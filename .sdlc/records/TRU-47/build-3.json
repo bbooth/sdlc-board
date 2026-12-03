@@ -1,0 +1,102 @@
+{
+  "schema": 1,
+  "stage": "build",
+  "ticket": "TRU-47",
+  "round": 3,
+  "result": "pass",
+  "recorded_at": "2026-12-03T06:30:12.500Z",
+  "inputs": {
+    "branch": "feat/tru-47-ticket-state",
+    "commit": "70e217c"
+  },
+  "agent": {
+    "name": "check-build",
+    "kind": "deterministic"
+  },
+  "checks": [
+    {
+      "name": "branch",
+      "pass": true,
+      "detail": "feat/tru-47-ticket-state"
+    },
+    {
+      "name": "has_changes",
+      "pass": true,
+      "detail": "26 files changed"
+    },
+    {
+      "name": "tests_changed",
+      "pass": true,
+      "detail": "4 test files changed with 10 code files"
+    },
+    {
+      "name": "sql_has_store_test",
+      "pass": true,
+      "detail": "No SQL changed"
+    },
+    {
+      "name": "migrations_paired",
+      "pass": true,
+      "detail": "0 new migrations, each with its down"
+    },
+    {
+      "name": "status_updated",
+      "pass": true,
+      "detail": "docs/STATUS.md changed"
+    },
+    {
+      "name": "size",
+      "pass": true,
+      "detail": "605 lines changed, counting 406 test lines at half; size M allows 800"
+    },
+    {
+      "name": "committed",
+      "pass": true,
+      "detail": "Clean at 70e217c"
+    },
+    {
+      "name": "commands:cargo",
+      "pass": true,
+      "detail": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace"
+    },
+    {
+      "name": "commands:android",
+      "pass": true,
+      "detail": "cargo build -p board-ffi && ../gradlew test"
+    },
+    {
+      "name": "no_blocking_findings",
+      "pass": true,
+      "detail": "5 findings, none blocking and open"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "blocking",
+      "status": "fixed",
+      "summary": "AC-3 (Verify r2): a global as_of froze every ticket's clock when one project or PR was stale. Each ticket now carries read_at, the oldest read of its own data, and quiet is measured up to it. Test: a_source_that_stops_reading_does_not_make_its_tickets_stuck."
+    },
+    {
+      "severity": "minor",
+      "status": "fixed",
+      "summary": "main.rs: config.thresholds() wiring had no test. State::from_config is now what main uses; the_server_runs_with_the_thresholds_in_its_settings covers it."
+    },
+    {
+      "severity": "minor",
+      "status": "fixed",
+      "summary": "board.toml had no [thresholds] section; the defaults are now written out there."
+    },
+    {
+      "severity": "minor",
+      "status": "fixed",
+      "summary": "Helm template not run: rendered with alpine/helm 3.16.4; [thresholds] renders from values."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "sources.rs: the stuck lock is held for the whole snapshot build, so concurrent snapshots serialize. Fine at one client poll rate; noted for later."
+    }
+  ],
+  "decision": "Advance to Verify",
+  "evidence": []
+}
