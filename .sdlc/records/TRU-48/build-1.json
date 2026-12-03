@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "stage": "build",
+  "ticket": "TRU-48",
+  "round": 1,
+  "result": "pass",
+  "recorded_at": "2026-12-03T20:44:23.328Z",
+  "inputs": {
+    "branch": "feat/tru-48-board-colors",
+    "commit": "22033b8"
+  },
+  "agent": {
+    "name": "check-build",
+    "kind": "deterministic"
+  },
+  "checks": [
+    {
+      "name": "branch",
+      "pass": true,
+      "detail": "feat/tru-48-board-colors"
+    },
+    {
+      "name": "has_changes",
+      "pass": true,
+      "detail": "11 files changed"
+    },
+    {
+      "name": "tests_changed",
+      "pass": true,
+      "detail": "4 test files changed with 5 code files"
+    },
+    {
+      "name": "sql_has_store_test",
+      "pass": true,
+      "detail": "No SQL changed"
+    },
+    {
+      "name": "migrations_paired",
+      "pass": true,
+      "detail": "0 new migrations, each with its down"
+    },
+    {
+      "name": "status_updated",
+      "pass": true,
+      "detail": "docs/STATUS.md changed"
+    },
+    {
+      "name": "size",
+      "pass": true,
+      "detail": "639 lines changed, counting 318 test lines at half; size M allows 800"
+    },
+    {
+      "name": "committed",
+      "pass": true,
+      "detail": "Clean at 22033b8"
+    },
+    {
+      "name": "commands:cargo",
+      "pass": true,
+      "detail": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace"
+    },
+    {
+      "name": "commands:android",
+      "pass": true,
+      "detail": "cargo build -p board-ffi && ../gradlew test"
+    },
+    {
+      "name": "no_blocking_findings",
+      "pass": true,
+      "detail": "2 findings, none blocking and open"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "Seen live (TRU-47's state rule, not this drawing): a planned sub-ticket in Linear's Todo with a Stage label of Build (TRU-48, TRU-49, TRU-52, TRU-53) shows Stuck 'no activity for 15 h' while it waits on its dependency. Raised with the owner as a follow-up: treat an unstarted ticket, or one blocked by an open ticket, as Waiting."
+    },
+    {
+      "severity": "minor",
+      "status": "fixed",
+      "summary": "Live ages read '238 h ago'; ages from two days on now read in days ('9 d ago')."
+    }
+  ],
+  "decision": "Advance to Verify",
+  "evidence": []
+}
