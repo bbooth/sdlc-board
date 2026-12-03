@@ -1,0 +1,101 @@
+{
+  "schema": 1,
+  "stage": "adversarial_review",
+  "ticket": "TRU-48",
+  "round": 1,
+  "result": "fail",
+  "recorded_at": "2026-12-03T21:33:24.062Z",
+  "inputs": {
+    "branch": "feat/tru-48-board-colors",
+    "commit": "bb47e5f",
+    "verify_record": ".sdlc/records/TRU-48/verify-2.json"
+  },
+  "agent": {
+    "name": "check-review",
+    "kind": "deterministic"
+  },
+  "checks": [
+    {
+      "name": "verify_passed",
+      "pass": true,
+      "detail": ".sdlc/records/TRU-48/verify-2.json says pass at 56d5d5c"
+    },
+    {
+      "name": "same_code",
+      "pass": true,
+      "detail": "Only records changed since 56d5d5c"
+    },
+    {
+      "name": "committed",
+      "pass": true,
+      "detail": "Clean at bb47e5f"
+    },
+    {
+      "name": "reviewed_commit",
+      "pass": true,
+      "detail": "The reviewers read bb47e5f"
+    },
+    {
+      "name": "scopes_covered",
+      "pass": true,
+      "detail": "Reviewed for security, web"
+    },
+    {
+      "name": "findings_located",
+      "pass": true,
+      "detail": "6 findings, each at a file and line"
+    },
+    {
+      "name": "blocking_judged",
+      "pass": true,
+      "detail": "1 blocking findings, each judged"
+    },
+    {
+      "name": "no_blocking_findings",
+      "pass": false,
+      "detail": "1 stand: [web] crates/core/src/state.rs:105: `settled`/`unread` wait for every source the snapshot lists, not only Linear and GitHub as the server does (crates/server/src/sources.rs `expected` = [\"linear\",\"github\"]). The cluster source enters the snapshot on its first failed read with `last_good: None` (sources.rs `data.entry(name).or_default()`). So when the configured cluster read keeps failing (RBAC, API unreachable), crates/app/src/lib.rs:41-46 never shows the summary, card stripes and tints, state lines or the Stuck list. The board just says \"States show once cluster has read\" for as long as the failure lasts. The server says a cluster it can't read \"loses only the rollouts, not the board\", and its own counts and Stuck log carry on in that case. The owner loses the 'is something stuck' view at exactly the moment something is broken. No test covers a third source that never reads: states.json lists only linear and github."
+    }
+  ],
+  "findings": [
+    {
+      "severity": "blocking",
+      "summary": "crates/core/src/state.rs:105: `settled`/`unread` wait for every source the snapshot lists, not only Linear and GitHub as the server does (crates/server/src/sources.rs `expected` = [\"linear\",\"github\"]). The cluster source enters the snapshot on its first failed read with `last_good: None` (sources.rs `data.entry(name).or_default()`). So when the configured cluster read keeps failing (RBAC, API unreachable), crates/app/src/lib.rs:41-46 never shows the summary, card stripes and tints, state lines or the Stuck list. The board just says \"States show once cluster has read\" for as long as the failure lasts. The server says a cluster it can't read \"loses only the rollouts, not the board\", and its own counts and Stuck log carry on in that case. The owner loses the 'is something stuck' view at exactly the moment something is broken. No test covers a third source that never reads: states.json lists only linear and github.",
+      "status": "open",
+      "scope": "web",
+      "reason": "Every link in the chain holds when I read the code. In crates/core/src/state.rs, `unread` adds every listed source whose `last_good` is None, so it isn't limited to STATE_SOURCES. In crates/server/src/main.rs:47-50, the cluster source runs whenever a repo has a rollout_namespace and `Cluster::from_env` succeeds. A failing read then goes through `refresh` in crates/server/src/sources.rs (around line 209): `data.entry(name).or_default()` creates the entry and the Err branch sets only `last_error`, so `board()` lists cluster with `last_good: None`. The server's own readiness check uses `expected = [\"linear\",\"github\"]` (sources.rs:121, 140), so it counts states and logs Stuck tickets in this case. The app does not: crates/app/src/lib.rs only shows the summary and the Stuck list when `state::settled(snap)` is true. Nothing in the ticket asks states to wait for the cluster. The tests in crates/core/tests/words.rs (`states_wait_for_every_sources_first_read`, `a_source_missing_from_the_snapshot_holds_states_back`) only use linear and github, so no test covers a third source that never reads. I settled this by reading the code and ran no scratch test.",
+      "judged": "confirmed"
+    },
+    {
+      "severity": "minor",
+      "summary": "crates/core/src/state.rs:127: the summary counts only leaf tickets. A ticket with open sub-tickets that is itself in Needs you (an ask or Blocked on an epic) shows in the Needs you list and gets an amber card, but the summary line directly above says one fewer \"need you\", so the two lines contradict each other at a glance.",
+      "status": "open",
+      "scope": "web"
+    },
+    {
+      "severity": "minor",
+      "summary": "crates/app/src/lib.rs:169: sub-tickets are now folded under the count. A sub-ticket that needs the owner turns its parent grey 'Waiting · on its sub-tickets' (state::of picks only stuck or working from its children), so the card shows nothing amber until the fold is opened. Only the Needs you list still shows it.",
+      "status": "open",
+      "scope": "web"
+    },
+    {
+      "severity": "minor",
+      "summary": "crates/app/src/lib.rs:168: the fold header comes from Linear's `children_total`, which counts every child, including closed ones and ones outside the project query. The card nests only open children read in the project. So an epic whose sub-tickets are all done, or live in another project, shows \"4/4 sub-tickets done\" (or \"0/2\") as a clickable fold that opens empty.",
+      "status": "open",
+      "scope": "web"
+    },
+    {
+      "severity": "minor",
+      "summary": "crates/app/src/lib.rs:124: the ticket id is an egui hyperlink in the default light-theme link color (0,155,255). On the new light tints it measures about 2.4:1 on the red tint FEE2E2 and the blue tint DBEAFE, and about 2.7:1 on the amber tint FEF3C7. That is under the 3:1 bar the ticket's own palette test uses, and well under 4.5:1 for text. The palette test checks only the state ink against the tint, not the other text drawn on it.",
+      "status": "open",
+      "scope": "web"
+    },
+    {
+      "severity": "minor",
+      "summary": "crates/app/src/lib.rs:156: the PR changed from a hyperlink to a Label with a click sense. A screen reader (AccessKit) now announces it as plain text rather than a link, though it still opens the PR when clicked.",
+      "status": "open",
+      "scope": "web"
+    }
+  ],
+  "decision": "Back to Build: fix what stands, then Build, Verify and review again",
+  "evidence": []
+}
