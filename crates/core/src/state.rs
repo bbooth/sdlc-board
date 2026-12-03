@@ -98,24 +98,18 @@ pub fn fill<'a>(t: &mut Ticket, owner: &impl Fn(&str) -> Option<&'a str>, now: i
 /// The sources a ticket's state is worked out from.
 pub const STATE_SOURCES: [&str; 2] = ["linear", "github"];
 
-/// Whether the snapshot's states can be trusted: Linear and GitHub, and any
-/// other source listed, have each read once. Before that a ticket can look
-/// idle only because its PR isn't read yet. A source missing from the
-/// list hasn't read.
+/// Whether the snapshot's states can be trusted: Linear and GitHub have
+/// each read once, as the server waits for before counting. Before that a
+/// ticket can look idle only because its PR isn't read yet. A source
+/// missing from the list hasn't read; others, such as the cluster, aren't waited for.
 pub fn settled(snap: &Snapshot) -> bool {
     unread(snap).is_empty()
 }
 
-/// The sources that haven't read yet, [`STATE_SOURCES`] first.
-pub fn unread(snap: &Snapshot) -> Vec<&str> {
+/// The [`STATE_SOURCES`] that haven't read yet.
+pub fn unread(snap: &Snapshot) -> Vec<&'static str> {
     let read = |name: &str| snap.sources.iter().any(|s| s.name == name && s.last_good.is_some());
-    let mut names: Vec<&str> = STATE_SOURCES.iter().copied().filter(|n| !read(n)).collect();
-    for s in snap.sources.iter().filter(|s| s.last_good.is_none()) {
-        if !names.contains(&s.name.as_str()) {
-            names.push(&s.name);
-        }
-    }
-    names
+    STATE_SOURCES.into_iter().filter(|n| !read(n)).collect()
 }
 
 /// Whether the server worked out states at all: an older one sends none.

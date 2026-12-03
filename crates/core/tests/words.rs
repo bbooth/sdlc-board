@@ -209,6 +209,19 @@ fn a_source_missing_from_the_snapshot_holds_states_back() {
     assert_eq!(words::unsettled(&snap), "States show once linear and github have read");
 }
 
+// The server counts once Linear and GitHub have read; a cluster that never
+// reads (no RBAC, API down) mustn't hide the states for good.
+#[test]
+fn a_third_source_that_never_reads_does_not_hold_states_back() {
+    let mut snap = states();
+    snap.sources.push(board_api::SourceStatus {
+        name: "cluster".into(),
+        last_good: None,
+        last_error: Some("403".into()),
+    });
+    assert!(board_core::state::settled(&snap));
+}
+
 // An older server sends no states, so there are none to count.
 #[test]
 fn a_snapshot_without_states_has_none_known() {

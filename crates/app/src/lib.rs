@@ -123,7 +123,8 @@ fn card(ui: &mut egui::Ui, t: &Ticket, now: i64, settled: bool) {
         ui.set_width(CARD - 18.0);
         ui.spacing_mut().item_spacing.y = 2.0;
         ui.horizontal(|ui| {
-            ui.hyperlink_to(RichText::new(&t.id).strong(), &t.url);
+            // In the text color: the link blue reads too faintly on the red and blue tints.
+            ui.hyperlink_to(RichText::new(&t.id).strong().color(ui.visuals().strong_text_color()), &t.url);
             if let Some(kind) = &t.type_label {
                 let ink = color(ui, palette::type_label(kind));
                 egui::Frame::new()
