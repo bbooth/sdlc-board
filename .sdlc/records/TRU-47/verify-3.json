@@ -1,0 +1,171 @@
+{
+  "schema": 1,
+  "stage": "verify",
+  "ticket": "TRU-47",
+  "round": 3,
+  "result": "pass",
+  "recorded_at": "2026-12-03T06:43:17.067Z",
+  "inputs": {
+    "branch": "feat/tru-47-ticket-state",
+    "commit": "1d34e2c",
+    "build_record": ".sdlc/records/TRU-47/build-3.json"
+  },
+  "agent": {
+    "name": "check-verify",
+    "kind": "deterministic"
+  },
+  "checks": [
+    {
+      "name": "build_passed",
+      "pass": true,
+      "detail": ".sdlc/records/TRU-47/build-3.json says pass at 70e217c"
+    },
+    {
+      "name": "same_code",
+      "pass": true,
+      "detail": "Only records changed since 70e217c"
+    },
+    {
+      "name": "committed",
+      "pass": true,
+      "detail": "Clean at 1d34e2c"
+    },
+    {
+      "name": "verified_commit",
+      "pass": true,
+      "detail": "The verifier judged 1d34e2c"
+    },
+    {
+      "name": "criteria_covered",
+      "pass": true,
+      "detail": "A verdict for each of AC-2, AC-3, AC-4, AC-5, AC-10"
+    },
+    {
+      "name": "criteria_met",
+      "pass": true,
+      "detail": "Every criterion is met"
+    },
+    {
+      "name": "evidence",
+      "pass": true,
+      "detail": "17 pieces of evidence, each criterion observed running"
+    },
+    {
+      "name": "end_to_end",
+      "pass": true,
+      "detail": "Has e2e evidence, which this diff needs"
+    },
+    {
+      "name": "tests_exist",
+      "pass": true,
+      "detail": "13 named tests are in the repo"
+    },
+    {
+      "name": "rerun:AC-2",
+      "pass": true,
+      "detail": "crates/core/tests/state.rs:an_agent_stage_moved_recently_is_working_and_quiet_too_long_is_stuck passed: cargo test -p board-core --test state an_agent_stage_moved_recently_is_working_and_quiet_too_long_is_stuck -- --exact"
+    },
+    {
+      "name": "rerun:AC-2",
+      "pass": true,
+      "detail": "crates/server/tests/states.rs:every_ticket_gets_a_state_and_the_states_are_counted passed: cargo test -p board-server --test states every_ticket_gets_a_state_and_the_states_are_counted -- --exact"
+    },
+    {
+      "name": "rerun:AC-3",
+      "pass": true,
+      "detail": "crates/server/tests/states.rs:a_source_that_stops_reading_does_not_make_its_tickets_stuck passed: cargo test -p board-server --test states a_source_that_stops_reading_does_not_make_its_tickets_stuck -- --exact"
+    },
+    {
+      "name": "rerun:AC-3",
+      "pass": true,
+      "detail": "crates/core/tests/state.rs:an_agent_stage_moved_recently_is_working_and_quiet_too_long_is_stuck passed: cargo test -p board-core --test state an_agent_stage_moved_recently_is_working_and_quiet_too_long_is_stuck -- --exact"
+    },
+    {
+      "name": "rerun:AC-4",
+      "pass": true,
+      "detail": "crates/core/tests/state.rs:a_failure_nobody_fixes_is_stuck_even_with_recent_activity passed: cargo test -p board-core --test state a_failure_nobody_fixes_is_stuck_even_with_recent_activity -- --exact"
+    },
+    {
+      "name": "rerun:AC-4",
+      "pass": true,
+      "detail": "crates/server/tests/github.rs:each_open_prs_head_commit_time_is_read_once_per_commit passed: cargo test -p board-server --test github each_open_prs_head_commit_time_is_read_once_per_commit -- --exact"
+    },
+    {
+      "name": "rerun:AC-5",
+      "pass": true,
+      "detail": "crates/server/tests/states.rs:the_thresholds_in_the_settings_set_the_states passed: cargo test -p board-server --test states the_thresholds_in_the_settings_set_the_states -- --exact"
+    },
+    {
+      "name": "rerun:AC-5",
+      "pass": true,
+      "detail": "crates/server/tests/states.rs:the_server_runs_with_the_thresholds_in_its_settings passed: cargo test -p board-server --test states the_server_runs_with_the_thresholds_in_its_settings -- --exact"
+    },
+    {
+      "name": "rerun:AC-5",
+      "pass": true,
+      "detail": "crates/core/tests/state.rs:other_thresholds_move_the_lines passed: cargo test -p board-core --test state other_thresholds_move_the_lines -- --exact"
+    },
+    {
+      "name": "rerun:AC-10",
+      "pass": true,
+      "detail": "crates/server/tests/states.rs:a_ticket_is_counted_once_as_it_turns_stuck passed: cargo test -p board-server --test states a_ticket_is_counted_once_as_it_turns_stuck -- --exact"
+    },
+    {
+      "name": "rerun:AC-10",
+      "pass": true,
+      "detail": "crates/server/tests/states.rs:nothing_is_counted_stuck_until_every_source_has_read passed: cargo test -p board-server --test states nothing_is_counted_stuck_until_every_source_has_read -- --exact"
+    },
+    {
+      "name": "rerun:AC-10",
+      "pass": true,
+      "detail": "crates/server/tests/states.rs:every_ticket_gets_a_state_and_the_states_are_counted passed: cargo test -p board-server --test states every_ticket_gets_a_state_and_the_states_are_counted -- --exact"
+    },
+    {
+      "name": "rerun:AC-10",
+      "pass": true,
+      "detail": "crates/server/tests/signals.rs:an_ask_shows_in_needs_you_until_the_label_comes_off passed: cargo test -p board-server --test signals an_ask_shows_in_needs_you_until_the_label_comes_off -- --exact"
+    },
+    {
+      "name": "no_blocking_findings",
+      "pass": true,
+      "detail": "3 findings, none blocking and open"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "crates/server/src/board.rs:319: no repo test covers a ticket's PR read_at feeding its read_at. With it changed to `read_at: issue.read_at` (the PR dropped), all of `cargo test -p board-server` still passes, so a stale PR could make its ticket Stuck from frozen checks without any test noticing. Only my scratch test caught it: a stale PR whose checks have been pending 30 min as of its read, about 3.5 h of real time, should stay Working. Also, a_source_that_stops_reading_does_not_make_its_tickets_stuck sets read_at in a fake source instead of going through Linear::read's per-project stamping. My scratch test showed the real client behaves correctly."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "Not verified here: helm isn't installed, so I did not render deploy/templates/board.yaml's [thresholds] block. AC-4's Stuck reasons were not seen live: the live data had no tied PRs, and I ran with no rollout namespace. Test evidence only."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "Left for TRU-48: drawing the state on the card ('moved 4 min ago', 'no activity for 3 h', 'CI red for 1 h, no push', 'rollout web aborted') and the Stuck section under Needs you. The server gives kind, reason, subject and since for each ticket but adds no stuck entries to needs_you."
+    }
+  ],
+  "decision": "Advance to Adversarial review",
+  "evidence": [
+    "AC-2 test crates/core/tests/state.rs:an_agent_stage_moved_recently_is_working_and_quiet_too_long_is_stuck: PASS (run alone after a clean rebuild of board-core/board-server/board-api)",
+    "AC-2 test crates/server/tests/states.rs:every_ticket_gets_a_state_and_the_states_are_counted: PASS",
+    "AC-2 e2e GET /v1/snapshot on the branch's board-server (BOARD_NO_ACCESS=1, scratch board.toml with both repos, no rollout_namespace, real Linear and GitHub, default thresholds): Every ticket and sub-ticket had a state (0 missing). TRU-47 Verify was working/moved with since 8 min ago. TRU-48/TRU-49 Build were working/quiet at 96 min. TRU-53 was working/quiet at 60 min. Stuck count was 0.",
+    "AC-3 test crates/server/tests/states.rs:a_source_that_stops_reading_does_not_make_its_tickets_stuck: PASS; FAILS with `let now = t.read_at.map_or(now, |r| r.min(now));` removed from crates/core/src/state.rs",
+    "AC-3 test crates/core/tests/state.rs:an_agent_stage_moved_recently_is_working_and_quiet_too_long_is_stuck: PASS: 121 min is stuck/no_activity in every agent stage",
+    "AC-3 e2e GET /v1/snapshot on board-server with [thresholds] working=10m stuck=45m ci=30m: TRU-48 and TRU-49 (98 min) and TRU-53 (62 min) were stuck/no_activity with since set. TRU-52 (35 min) was working/quiet. Each sub-ticket's read_at was 15 s old.",
+    "AC-4 test crates/core/tests/state.rs:a_failure_nobody_fixes_is_stuck_even_with_recent_activity: PASS; FAILS when head_at is dropped from the ci_red check",
+    "AC-4 test crates/server/tests/github.rs:each_open_prs_head_commit_time_is_read_once_per_commit: PASS",
+    "AC-5 test crates/server/tests/states.rs:the_thresholds_in_the_settings_set_the_states: PASS",
+    "AC-5 test crates/server/tests/states.rs:the_server_runs_with_the_thresholds_in_its_settings: PASS; FAILS when State::from_config uses the default thresholds",
+    "AC-5 test crates/core/tests/state.rs:other_thresholds_move_the_lines: PASS",
+    "AC-5 e2e board-server started with BOARD_CONFIG set to scratch files: custom.toml, default.toml, bad.toml (stuck=\"soon\"), num.toml (stuck=7200), empty.toml (working=\"\"): custom: stuck at 45m (3 stuck). default: 0 stuck, 60-98 min tickets working/quiet. bad, num and empty each exited 1 at start with the error naming thresholds.stuck or thresholds.working.",
+    "AC-10 test crates/server/tests/states.rs:a_ticket_is_counted_once_as_it_turns_stuck: PASS; FAILS (6.0 vs 2.0) with the !was.contains(id) filter removed",
+    "AC-10 test crates/server/tests/states.rs:nothing_is_counted_stuck_until_every_source_has_read: PASS; FAILS with the !ready early return disabled",
+    "AC-10 test crates/server/tests/states.rs:every_ticket_gets_a_state_and_the_states_are_counted: PASS",
+    "AC-10 test crates/server/tests/signals.rs:an_ask_shows_in_needs_you_until_the_label_comes_off: PASS; FAILS when an already-listed entry no longer takes the ask's detail",
+    "AC-10 e2e GET /metrics on 127.0.0.1:19481 and the server log, custom thresholds: board_tickets{needs_you=2,stuck=3,waiting=3,working=2} matched the leaf states in the snapshot. 3 'ticket is stuck' log lines (TRU-48, TRU-49, TRU-53, reason no_activity, with since) after 4 reads and 3 extra snapshots. turned_stuck_total{no_activity}=3."
+  ]
+}
