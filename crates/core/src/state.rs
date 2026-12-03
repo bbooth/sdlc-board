@@ -3,7 +3,7 @@
 //! puts it in the snapshot, so every client shows the same.
 
 use crate::words::rollout_failing;
-use board_api::{Checks, Ticket, TicketState};
+use board_api::{Checks, Snapshot, Ticket, TicketState};
 
 /// Every state's kind, in the order the board counts them.
 pub const KINDS: [&str; 4] = ["needs_you", "working", "stuck", "waiting"];
@@ -93,4 +93,35 @@ pub fn fill<'a>(t: &mut Ticket, owner: &impl Fn(&str) -> Option<&'a str>, now: i
         fill(c, owner, now, th);
     }
     t.state = Some(of(t, owner(&t.id), now, th));
+}
+
+/// Whether the snapshot's states can be trusted: every source has read
+/// once. Before that a ticket can look idle only because its PR isn't read yet.
+pub fn settled(snap: &Snapshot) -> bool {
+    snap.sources.iter().all(|s| s.last_good.is_some())
+}
+
+/// The tickets the board counts, as the server's `board_tickets` does: each
+/// ticket without sub-tickets once, an epic through its sub-tickets.
+pub fn counted(snap: &Snapshot) -> Vec<&Ticket> {
+    fn walk<'a>(t: &'a Ticket, out: &mut Vec<&'a Ticket>) {
+        if t.children.is_empty() && !out.iter().any(|o| o.id == t.id) {
+            out.push(t);
+        }
+        t.children.iter().for_each(|c| walk(c, out));
+    }
+    let mut out = Vec::new();
+    snap.columns.iter().flat_map(|c| &c.tickets).for_each(|t| walk(t, &mut out));
+    out
+}
+
+/// How many counted tickets are in each of [`KINDS`], in that order.
+pub fn counts(snap: &Snapshot) -> [(&'static str, usize); 4] {
+    let tickets = counted(snap);
+    KINDS.map(|k| (k, tickets.iter().filter(|t| t.state.as_ref().is_some_and(|s| s.kind == k)).count()))
+}
+
+/// The counted tickets that are Stuck, for the Stuck list under Needs you.
+pub fn stuck(snap: &Snapshot) -> Vec<&Ticket> {
+    counted(snap).into_iter().filter(|t| t.state.as_ref().is_some_and(|s| s.kind == "stuck")).collect()
 }

@@ -152,9 +152,22 @@
   kept doesn't turn it Stuck, and doesn't hold up the rest of the board. An ask on a ticket already in Needs you is carried in
   that entry's `detail`. The chart takes `thresholds` in its values.
 
+- TRU-48: the desktop and web app draw the states. The top line counts
+  tickets in each state in its color, the way `board_tickets` does; under
+  Needs you a Stuck list says why each ticket is stuck. Cards have their
+  state's stripe and tint (amber Needs you, blue Working, red Stuck, grey
+  Waiting), a state line ("Working · moved 4 min ago", "Stuck · CI red for
+  1 h, no push"), a Type chip, priority, assignee, gate and checks in
+  green, red or yellow, and sub-tickets folded under "3/4 sub-tickets
+  done". Empty stages are narrow columns, and each stage header has its
+  own color. Wording comes from `board_core::words` and colors from
+  `board_core::palette` (a light and a dark color each), for Android to
+  share. Until every source has read once the app says so instead of
+  showing states. Ages from two days on read in days.
+
 ## Next
 
-- TRU-44: TRU-48 and TRU-49 draw the states on desktop, web and Android.
+- TRU-44: TRU-49 draws the states on Android.
 
 - TRU-13 (Android): its Outcome on the owner's phone.
 - TRU-32 (GitHub App setup): the owner's first run of `board-setup`
