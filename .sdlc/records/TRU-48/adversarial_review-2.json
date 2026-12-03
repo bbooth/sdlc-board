@@ -1,0 +1,97 @@
+{
+  "schema": 1,
+  "stage": "adversarial_review",
+  "ticket": "TRU-48",
+  "round": 2,
+  "result": "fail",
+  "recorded_at": "2026-12-03T21:52:11.777Z",
+  "inputs": {
+    "branch": "feat/tru-48-board-colors",
+    "commit": "6712da6",
+    "verify_record": ".sdlc/records/TRU-48/verify-3.json"
+  },
+  "agent": {
+    "name": "check-review",
+    "kind": "deterministic"
+  },
+  "checks": [
+    {
+      "name": "verify_passed",
+      "pass": true,
+      "detail": ".sdlc/records/TRU-48/verify-3.json says pass at fca672d"
+    },
+    {
+      "name": "same_code",
+      "pass": true,
+      "detail": "Only records changed since fca672d"
+    },
+    {
+      "name": "committed",
+      "pass": true,
+      "detail": "Clean at 6712da6"
+    },
+    {
+      "name": "reviewed_commit",
+      "pass": true,
+      "detail": "The reviewers read 6712da6"
+    },
+    {
+      "name": "scopes_covered",
+      "pass": true,
+      "detail": "Reviewed for security, web"
+    },
+    {
+      "name": "findings_located",
+      "pass": true,
+      "detail": "5 findings, each at a file and line"
+    },
+    {
+      "name": "blocking_judged",
+      "pass": true,
+      "detail": "2 blocking findings, each judged"
+    },
+    {
+      "name": "no_blocking_findings",
+      "pass": false,
+      "detail": "1 stand: [web] crates/core/src/state.rs:122 (used by crates/app/src/lib.rs:85 summary): counted() skips any ticket that has open sub-tickets. state::of still gives such an epic needs_you when it is in snap.needs_you, for example an agent's ask on epic TRU-44 or the epic sitting in Blocked while its sub-tickets are open. In that case the board shows 'Needs you (1)' listing TRU-44 and an amber TRU-44 card. The summary line directly above reads '0 need you · 2 working · ...'. AC-6 says the top line counts each state, and here it contradicts the list and the card under it."
+    }
+  ],
+  "findings": [
+    {
+      "severity": "blocking",
+      "summary": "crates/app/src/lib.rs:169: sub-tickets are now folded by default, and the epic card takes its color from them through state::of, which only passes Stuck and Working up. Needs you is never passed up. Example: epic TRU-44 has open sub-ticket TRU-48 in PR review with green checks, so TRU-48 is in snap.needs_you as a merge. The epic card is drawn grey 'Waiting · on its sub-tickets'. The only amber line for TRU-48 sits inside the collapsed '1/3 sub-tickets done' header, so nothing on the column shows that a card needs the owner until it is clicked open. Before this diff the children were drawn open. This works against AC-7 and the ticket's 'what is waiting for me at a glance' goal. No test in crates/app/tests/board.rs covers a Needs-you sub-ticket under a folded epic.",
+      "status": "dismissed",
+      "scope": "web",
+      "reason": "The criteria it cites don't require this, and the board already shows the item at a glance. AC-7 colors each card by its own state, and the epic's state is Waiting under TRU-47's state::of (unchanged here), which passes only Stuck and Working up. AC-8 requires sub-tickets to stay folded under the count until opened. The owner still sees TRU-48 without a click: the Needs you list is drawn above the columns (lib.rs:47-54), the server lists the sub-ticket there (board.rs:126-128), and the summary counts it (state.rs:122-133). Showing Needs you on the epic would change TRU-47's state rule, outside TRU-48's criteria.",
+      "judged": "refuted"
+    },
+    {
+      "severity": "blocking",
+      "summary": "crates/core/src/state.rs:122 (used by crates/app/src/lib.rs:85 summary): counted() skips any ticket that has open sub-tickets. state::of still gives such an epic needs_you when it is in snap.needs_you, for example an agent's ask on epic TRU-44 or the epic sitting in Blocked while its sub-tickets are open. In that case the board shows 'Needs you (1)' listing TRU-44 and an amber TRU-44 card. The summary line directly above reads '0 need you · 2 working · ...'. AC-6 says the top line counts each state, and here it contradicts the list and the card under it.",
+      "status": "open",
+      "scope": "web",
+      "reason": "Confirmed by reading the code; not run. The server's needs_you (board.rs:117-142) lists any open issue in Blocked or with an ask, with no check for children. state::of returns needs_you before looking at children (state.rs:40-42), so the epic is amber, but counted() (state.rs:122-133) only adds childless tickets, so the summary line (lib.rs:85) leaves it out while needs_you_heading (words.rs:42-44) says 'Needs you (1)'. AC-6 asks the top line to count each state, and here it contradicts the list below it. No test covers an epic that is itself in needs_you.",
+      "judged": "confirmed"
+    },
+    {
+      "severity": "minor",
+      "summary": "crates/app/src/lib.rs:141: the card's first line is a non-wrapping horizontal row: id, Type chip, priority, assignee, then a truncating repo label. Only the repo shrinks. Linear's assignee.name can be a long full name or an email-style name. With 'TRU-148' + 'Feature' + 'Urgent' + a name of about 25 characters, the row overflows the 252 px card. The repo label gets no width, and the frame and column grow wider instead of cutting the text short. The five-line test (every_card_fits_in_five_lines) checks height, not width.",
+      "status": "open",
+      "scope": "web"
+    },
+    {
+      "severity": "minor",
+      "summary": "crates/app/src/lib.rs:160: the PR used to be a Hyperlink. It is now a Label with Sense::click that calls open_url. A keyboard can still reach and activate it, but AccessKit now reports it with Role::Label instead of Link, so a screen reader no longer announces the PR as a link. It also always opens in a new tab and ignores the modifier handling that Hyperlink gives.",
+      "status": "open",
+      "scope": "web"
+    },
+    {
+      "severity": "minor",
+      "summary": "crates/app/src/lib.rs:169: an epic whose sub-tickets are all closed while the epic is still open has children_total=4, children_done=4 and an empty children list. It shows a '4/4 sub-tickets done' collapsing header that opens to nothing.",
+      "status": "open",
+      "scope": "web"
+    }
+  ],
+  "decision": "Back to Build: fix what stands, then Build, Verify and review again",
+  "evidence": []
+}
