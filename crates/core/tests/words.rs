@@ -240,3 +240,14 @@ fn a_card_names_its_repo_without_the_owner() {
     assert_eq!(words::repo_name("bbooth/sdlc-board"), "sdlc-board");
     assert_eq!(words::repo_name("local"), "local");
 }
+
+// An epic that is itself Blocked or asked about is in Needs you, so the
+// summary counts it there too, alongside its sub-tickets.
+#[test]
+fn an_epic_in_needs_you_is_counted_there() {
+    let mut snap = states();
+    let epic = snap.columns.iter_mut().flat_map(|c| &mut c.tickets).find(|t| t.id == "TRU-62").unwrap();
+    epic.state =
+        Some(board_api::TicketState { kind: "needs_you".into(), reason: "blocked".into(), ..Default::default() });
+    assert_eq!(words::summary(&snap), "3 need you · 2 working · 3 stuck · 1 waiting");
+}

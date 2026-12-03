@@ -117,11 +117,13 @@ pub fn known(snap: &Snapshot) -> bool {
     counted(snap).iter().any(|t| t.state.is_some())
 }
 
-/// The tickets the board counts, as the server's `board_tickets` does: each
-/// ticket without sub-tickets once, an epic through its sub-tickets.
+/// The tickets the board counts: each ticket without sub-tickets once, an
+/// epic through its sub-tickets, unless the epic itself is in Needs you, so
+/// the count agrees with that list.
 pub fn counted(snap: &Snapshot) -> Vec<&Ticket> {
     fn walk<'a>(t: &'a Ticket, out: &mut Vec<&'a Ticket>) {
-        if t.children.is_empty() && !out.iter().any(|o| o.id == t.id) {
+        let owner = t.state.as_ref().is_some_and(|s| s.kind == "needs_you");
+        if (t.children.is_empty() || owner) && !out.iter().any(|o| o.id == t.id) {
             out.push(t);
         }
         t.children.iter().for_each(|c| walk(c, out));
