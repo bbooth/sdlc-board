@@ -1,0 +1,163 @@
+{
+  "schema": 1,
+  "stage": "verify",
+  "ticket": "TRU-48",
+  "round": 3,
+  "result": "pass",
+  "recorded_at": "2026-12-03T21:49:11.116Z",
+  "inputs": {
+    "branch": "feat/tru-48-board-colors",
+    "commit": "fca672d",
+    "build_record": ".sdlc/records/TRU-48/build-3.json"
+  },
+  "agent": {
+    "name": "check-verify",
+    "kind": "deterministic"
+  },
+  "checks": [
+    {
+      "name": "build_passed",
+      "pass": true,
+      "detail": ".sdlc/records/TRU-48/build-3.json says pass at 92c1abe"
+    },
+    {
+      "name": "same_code",
+      "pass": true,
+      "detail": "Only records changed since 92c1abe"
+    },
+    {
+      "name": "committed",
+      "pass": true,
+      "detail": "Clean at fca672d"
+    },
+    {
+      "name": "verified_commit",
+      "pass": true,
+      "detail": "The verifier judged fca672d"
+    },
+    {
+      "name": "criteria_covered",
+      "pass": true,
+      "detail": "A verdict for each of AC-6, AC-7, AC-8, AC-9"
+    },
+    {
+      "name": "criteria_met",
+      "pass": true,
+      "detail": "Every criterion is met"
+    },
+    {
+      "name": "evidence",
+      "pass": true,
+      "detail": "19 pieces of evidence, each criterion observed running"
+    },
+    {
+      "name": "end_to_end",
+      "pass": true,
+      "detail": "Has e2e and browser evidence, which this diff needs"
+    },
+    {
+      "name": "tests_exist",
+      "pass": true,
+      "detail": "12 named tests are in the repo"
+    },
+    {
+      "name": "rerun:AC-6",
+      "pass": true,
+      "detail": "crates/core/tests/words.rs:the_summary_counts_each_state passed: cargo test -p board-core --test words the_summary_counts_each_state -- --exact"
+    },
+    {
+      "name": "rerun:AC-6",
+      "pass": true,
+      "detail": "crates/core/tests/words.rs:a_third_source_that_never_reads_does_not_hold_states_back passed: cargo test -p board-core --test words a_third_source_that_never_reads_does_not_hold_states_back -- --exact"
+    },
+    {
+      "name": "rerun:AC-6",
+      "pass": true,
+      "detail": "crates/app/tests/board.rs:the_summary_and_stuck_list_come_before_the_columns passed: cargo test -p board-app --test board the_summary_and_stuck_list_come_before_the_columns -- --exact"
+    },
+    {
+      "name": "rerun:AC-6",
+      "pass": true,
+      "detail": "crates/app/tests/board.rs:states_are_not_drawn_before_every_source_has_read passed: cargo test -p board-app --test board states_are_not_drawn_before_every_source_has_read -- --exact"
+    },
+    {
+      "name": "rerun:AC-7",
+      "pass": true,
+      "detail": "crates/app/tests/board.rs:each_card_shows_its_state_in_its_colors_in_both_themes passed: cargo test -p board-app --test board each_card_shows_its_state_in_its_colors_in_both_themes -- --exact"
+    },
+    {
+      "name": "rerun:AC-7",
+      "pass": true,
+      "detail": "crates/core/tests/palette.rs:each_state_has_its_own_color_that_reads_on_its_card_in_both_themes passed: cargo test -p board-core --test palette each_state_has_its_own_color_that_reads_on_its_card_in_both_themes -- --exact"
+    },
+    {
+      "name": "rerun:AC-7",
+      "pass": true,
+      "detail": "crates/core/tests/palette.rs:checks_gates_and_stages_have_their_colors_and_read_on_the_background passed: cargo test -p board-core --test palette checks_gates_and_stages_have_their_colors_and_read_on_the_background -- --exact"
+    },
+    {
+      "name": "rerun:AC-8",
+      "pass": true,
+      "detail": "crates/app/tests/board.rs:every_card_fits_in_five_lines passed: cargo test -p board-app --test board every_card_fits_in_five_lines -- --exact"
+    },
+    {
+      "name": "rerun:AC-8",
+      "pass": true,
+      "detail": "crates/app/tests/board.rs:empty_stages_are_narrow_and_sub_tickets_fold_under_their_count passed: cargo test -p board-app --test board empty_stages_are_narrow_and_sub_tickets_fold_under_their_count -- --exact"
+    },
+    {
+      "name": "rerun:AC-8",
+      "pass": true,
+      "detail": "crates/core/tests/words.rs:priority_and_sub_ticket_progress_read_like_linear passed: cargo test -p board-core --test words priority_and_sub_ticket_progress_read_like_linear -- --exact"
+    },
+    {
+      "name": "rerun:AC-9",
+      "pass": true,
+      "detail": "crates/core/tests/words.rs:each_state_and_reason_is_worded_with_its_time passed: cargo test -p board-core --test words each_state_and_reason_is_worded_with_its_time -- --exact"
+    },
+    {
+      "name": "rerun:AC-9",
+      "pass": true,
+      "detail": "crates/app/tests/board.rs:each_card_shows_its_state_in_its_colors_in_both_themes passed: cargo test -p board-app --test board each_card_shows_its_state_in_its_colors_in_both_themes -- --exact"
+    },
+    {
+      "name": "no_blocking_findings",
+      "pass": true,
+      "detail": "2 findings, none blocking and open"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "crates/app/src/lib.rs:179 (children): the sub-ticket ids shown when a card is opened (e.g. TRU-63 on the red TRU-62 card) are still drawn in link blue. The top-level card ids were moved to the strong text color because link blue reads faintly on the red and blue tints. Seen in /tmp/claude-0/-home-user/f4770040-edda-5835-86f7-b7b04962e577/scratchpad/tru48-shots-r3/fixture-subtickets-open-light.png."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "crates/app/tests/board.rs: the 'a cluster that never reads' case is covered only at the core level (words.rs). No egui render test draws a snapshot with an unread cluster source, so a future app-side check that bypasses state::settled would not be caught by that case. I confirmed it in the browser this round."
+    }
+  ],
+  "decision": "Advance to Adversarial review",
+  "evidence": [
+    "AC-6 test crates/core/tests/words.rs:the_summary_counts_each_state: 1 passed",
+    "AC-6 test crates/core/tests/words.rs:a_third_source_that_never_reads_does_not_hold_states_back: 1 passed at fca672d; FAILED when run against the pre-fix state.rs at 9122e91",
+    "AC-6 test crates/app/tests/board.rs:the_summary_and_stuck_list_come_before_the_columns: 1 passed",
+    "AC-6 test crates/app/tests/board.rs:states_are_not_drawn_before_every_source_has_read: 1 passed",
+    "AC-6 e2e GET http://127.0.0.1:18480/v1/snapshot against the branch's release board-server at fca672d, run with BOARD_NO_ACCESS=1, a scratch copy of board.toml (booking has rollout_namespace) and KUBE_ENDPOINT=http://127.0.0.1:1 so the cluster read fails: 200 with a JSON snapshot. The server log showed 'source read failed' for cluster (error sending request to 127.0.0.1:1). After about 25 s, sources listed cluster with last_good null and the rollouts read error as last_error, and github and linear each with a last_good time and no error. The columns held tickets in Intake (1), Build (3) and Outcome (3). Counting leaf tickets by state.kind gave needs_you 2, working 2, stuck 2, waiting 4, which matches the summary the web build drew from that server.",
+    "AC-6 browser Live board-server at fca672d with BOARD_NO_ACCESS=1, the repo's board.toml (booking has rollout_namespace) and KUBE_ENDPOINT=http://127.0.0.1:1, so the cluster source is listed with last_good null. Web (wasm) build in Chromium through Playwright with swiftshader. Screenshots: /tmp/claude-0/-home-user/f4770040-edda-5835-86f7-b7b04962e577/scratchpad/tru48-shots-r3/cluster-unread-light.png and cluster-unread-dark.png: The page shows 'cluster is stale (no good read yet)' and still draws '2 need you · 2 working · 2 stuck · 4 waiting', each part in its state's color, above Needs you (2) and Stuck (2), in light and dark.",
+    "AC-6 browser states.json served with its times moved to now, with a cluster source added at last_good null, and in a second variant also with github's last_good set to null. Screenshots: /tmp/claude-0/-home-user/f4770040-edda-5835-86f7-b7b04962e577/scratchpad/tru48-shots-r3/fixture-cluster-unread-light.png, fixture-cluster-unread-dark.png and fixture-github-unread-light.png: Cluster unread: '2 need you · 2 working · 3 stuck · 1 waiting', then Needs you (2), then Stuck (3). With github also unread: 'States show once github has read' (cluster isn't named), no summary, no Stuck list and plain cards.",
+    "AC-7 test crates/app/tests/board.rs:each_card_shows_its_state_in_its_colors_in_both_themes: 1 passed; fails with the tint removed, with a grey stripe, or with the gate color removed",
+    "AC-7 test crates/core/tests/palette.rs:each_state_has_its_own_color_that_reads_on_its_card_in_both_themes: 1 passed",
+    "AC-7 test crates/core/tests/palette.rs:checks_gates_and_stages_have_their_colors_and_read_on_the_background: 1 passed",
+    "AC-7 browser /tmp/claude-0/-home-user/f4770040-edda-5835-86f7-b7b04962e577/scratchpad/tru48-shots-r3/fixture-cluster-unread-light.png and fixture-cluster-unread-dark.png: TRU-60 and TRU-64 have a blue stripe and tint, TRU-61 and TRU-68 amber, TRU-67, TRU-62 and TRU-65 red, TRU-66 grey. Gate pass is green and fail red, checks pending is yellow and pass green, and each stage header has its own color with an underline. Everything reads in both themes, and card ids are in the strong text color, not link blue.",
+    "AC-8 test crates/app/tests/board.rs:every_card_fits_in_five_lines: 1 passed; fails with an extra line added to the card",
+    "AC-8 test crates/app/tests/board.rs:empty_stages_are_narrow_and_sub_tickets_fold_under_their_count: 1 passed; fails with the sub-tickets open by default",
+    "AC-8 test crates/core/tests/words.rs:priority_and_sub_ticket_progress_read_like_linear: 1 passed",
+    "AC-8 browser /tmp/claude-0/-home-user/f4770040-edda-5835-86f7-b7b04962e577/scratchpad/tru48-shots-r3/fixture-cluster-unread-light.png and fixture-subtickets-open-light.png: Intake (0), Verify (0), Adversarial review (0) and Blocked (0) are narrow columns with only their name and count. The TRU-62 card is 5 lines: id with the Feature chip, High, Brad Booth and sdlc-board; title; Stuck · TRU-63 is stuck; Plan round 1: pass with PR #24 checks pending; 3/4 sub-tickets done. Clicking the count opens TRU-63 with its state, gate and PR #21 checks fail.",
+    "AC-9 test crates/core/tests/words.rs:each_state_and_reason_is_worded_with_its_time: 1 passed",
+    "AC-9 test crates/app/tests/board.rs:each_card_shows_its_state_in_its_colors_in_both_themes: 1 passed; it checks the state lines and the painted colors against words and palette",
+    "AC-9 browser /tmp/claude-0/-home-user/f4770040-edda-5835-86f7-b7b04962e577/scratchpad/tru48-shots-r3/fixture-cluster-unread-light.png: In the web build, the state lines read the same as the core's wording, e.g. 'Working · quiet for 45 min' and 'Needs you · approve the spec · moved 10 min ago'.",
+    "AC-9 inspection crates/app/src/lib.rs: Every state line, count and color comes from board_core::{words, palette, state}."
+  ]
+}
