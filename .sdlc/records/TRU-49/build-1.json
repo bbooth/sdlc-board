@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "stage": "build",
+  "ticket": "TRU-49",
+  "round": 1,
+  "result": "pass",
+  "recorded_at": "2026-12-03T23:46:36.304Z",
+  "inputs": {
+    "branch": "feat/tru-49-android-states",
+    "commit": "88efcd4"
+  },
+  "agent": {
+    "name": "check-build",
+    "kind": "deterministic"
+  },
+  "checks": [
+    {
+      "name": "branch",
+      "pass": true,
+      "detail": "feat/tru-49-android-states"
+    },
+    {
+      "name": "has_changes",
+      "pass": true,
+      "detail": "7 files changed"
+    },
+    {
+      "name": "tests_changed",
+      "pass": true,
+      "detail": "2 test files changed with 3 code files"
+    },
+    {
+      "name": "sql_has_store_test",
+      "pass": true,
+      "detail": "No SQL changed"
+    },
+    {
+      "name": "migrations_paired",
+      "pass": true,
+      "detail": "0 new migrations, each with its down"
+    },
+    {
+      "name": "status_updated",
+      "pass": true,
+      "detail": "docs/STATUS.md changed"
+    },
+    {
+      "name": "size",
+      "pass": true,
+      "detail": "435 lines changed, counting 181 test lines at half; size M allows 800"
+    },
+    {
+      "name": "committed",
+      "pass": true,
+      "detail": "Clean at 88efcd4"
+    },
+    {
+      "name": "commands:cargo",
+      "pass": true,
+      "detail": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace"
+    },
+    {
+      "name": "commands:android",
+      "pass": true,
+      "detail": "cargo build -p board-ffi && ../gradlew test"
+    },
+    {
+      "name": "no_blocking_findings",
+      "pass": true,
+      "detail": "2 findings, none blocking and open"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "The app module and its Robolectric tests build only in GitHub CI (Google Maven is blocked here): CI run 47228819316 on 2026-12-03 passed all 13 app tests, including the new light, dark (+night) and five-line tests, and built the signed APK (artifact 15785743108). The phone check against the live board is the owner's."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "The app now follows the phone's light or dark theme (MaterialTheme dark scheme, auto system-bar icons); before, it was always light."
+    }
+  ],
+  "decision": "Advance to Verify",
+  "evidence": []
+}
