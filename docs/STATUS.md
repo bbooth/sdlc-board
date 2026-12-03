@@ -162,7 +162,7 @@
   done", in at most five lines that cut short rather than wrap. Empty
   stages are narrow columns, and each stage header has its own color. Wording comes from `board_core::words` and colors from
   `board_core::palette` (a light and a dark color each), for Android to
-  share. Until Linear, GitHub and any other listed source have each read
+  share. Until Linear and GitHub have each read (as the server waits for)
   once, the app says so instead of showing states; a server too old to
   send states gets no summary. Ages from two days on read in days.
 
