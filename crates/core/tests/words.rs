@@ -197,3 +197,33 @@ fn states_wait_for_every_sources_first_read() {
     assert!(!board_core::state::settled(&snap));
     assert_eq!(words::unsettled(&snap), "States show once github has read");
 }
+
+// A source the snapshot doesn't list hasn't read: states wait for it too.
+#[test]
+fn a_source_missing_from_the_snapshot_holds_states_back() {
+    let mut snap = states();
+    snap.sources.retain(|s| s.name == "linear");
+    assert!(!board_core::state::settled(&snap));
+    assert_eq!(words::unsettled(&snap), "States show once github has read");
+    snap.sources.clear();
+    assert_eq!(words::unsettled(&snap), "States show once linear and github have read");
+}
+
+// An older server sends no states, so there are none to count.
+#[test]
+fn a_snapshot_without_states_has_none_known() {
+    let mut snap = states();
+    assert!(board_core::state::known(&snap));
+    fn clear(t: &mut board_api::Ticket) {
+        t.state = None;
+        t.children.iter_mut().for_each(clear);
+    }
+    snap.columns.iter_mut().flat_map(|c| &mut c.tickets).for_each(clear);
+    assert!(!board_core::state::known(&snap));
+}
+
+#[test]
+fn a_card_names_its_repo_without_the_owner() {
+    assert_eq!(words::repo_name("bbooth/sdlc-board"), "sdlc-board");
+    assert_eq!(words::repo_name("local"), "local");
+}

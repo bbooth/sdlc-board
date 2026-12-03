@@ -60,6 +60,11 @@ pub fn checks(c: Checks) -> Pair {
     }
 }
 
+/// A PR's color: its checks', or green once merged.
+pub fn pr(p: &board_api::Pr) -> Pair {
+    checks(if p.merged { Checks::Pass } else { p.checks })
+}
+
 /// A gate's result: green pass, red fail.
 pub fn gate(pass: bool) -> Pair {
     checks(if pass { Checks::Pass } else { Checks::Fail })

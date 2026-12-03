@@ -95,10 +95,32 @@ pub fn fill<'a>(t: &mut Ticket, owner: &impl Fn(&str) -> Option<&'a str>, now: i
     t.state = Some(of(t, owner(&t.id), now, th));
 }
 
-/// Whether the snapshot's states can be trusted: every source has read
-/// once. Before that a ticket can look idle only because its PR isn't read yet.
+/// The sources a ticket's state is worked out from.
+pub const STATE_SOURCES: [&str; 2] = ["linear", "github"];
+
+/// Whether the snapshot's states can be trusted: Linear and GitHub, and any
+/// other source listed, have each read once. Before that a ticket can look
+/// idle only because its PR isn't read yet. A source missing from the
+/// list hasn't read.
 pub fn settled(snap: &Snapshot) -> bool {
-    snap.sources.iter().all(|s| s.last_good.is_some())
+    unread(snap).is_empty()
+}
+
+/// The sources that haven't read yet, [`STATE_SOURCES`] first.
+pub fn unread(snap: &Snapshot) -> Vec<&str> {
+    let read = |name: &str| snap.sources.iter().any(|s| s.name == name && s.last_good.is_some());
+    let mut names: Vec<&str> = STATE_SOURCES.iter().copied().filter(|n| !read(n)).collect();
+    for s in snap.sources.iter().filter(|s| s.last_good.is_none()) {
+        if !names.contains(&s.name.as_str()) {
+            names.push(&s.name);
+        }
+    }
+    names
+}
+
+/// Whether the server worked out states at all: an older one sends none.
+pub fn known(snap: &Snapshot) -> bool {
+    counted(snap).iter().any(|t| t.state.is_some())
 }
 
 /// The tickets the board counts, as the server's `board_tickets` does: each

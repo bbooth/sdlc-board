@@ -62,3 +62,10 @@ fn checks_gates_and_stages_have_their_colors_and_read_on_the_background() {
 fn a_kind_from_a_newer_server_is_grey() {
     assert_eq!(palette::state("later"), palette::state("waiting"));
 }
+
+#[test]
+fn a_merged_pr_is_green_and_an_open_one_has_its_checks_color() {
+    let pr = |checks, merged| board_api::Pr { checks, merged, ..Default::default() };
+    assert_eq!(palette::pr(&pr(Checks::Fail, true)), palette::checks(Checks::Pass));
+    assert_eq!(palette::pr(&pr(Checks::Pending, false)), palette::checks(Checks::Pending));
+}

@@ -136,8 +136,13 @@ pub fn summary(snap: &Snapshot) -> String {
 
 /// What shows in place of the summary until every source has read once.
 pub fn unsettled(snap: &Snapshot) -> String {
-    let waiting: Vec<&str> = snap.sources.iter().filter(|s| s.last_good.is_none()).map(|s| s.name.as_str()).collect();
-    format!("States show once {} has read", waiting.join(" and "))
+    let unread = crate::state::unread(snap);
+    format!("States show once {} {} read", unread.join(" and "), if unread.len() == 1 { "has" } else { "have" })
+}
+
+/// The repo's name without its owner, "sdlc-board", for the card's first line.
+pub fn repo_name(repo: &str) -> &str {
+    repo.rsplit('/').next().unwrap_or(repo)
 }
 
 /// Why the ticket is in its state, at `now`: "moved 4 min ago", "no

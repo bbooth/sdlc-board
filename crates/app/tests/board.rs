@@ -1,5 +1,7 @@
 use board_api::{Checks, Pr, Snapshot};
+use board_core::palette::{self, Pair};
 use eframe::egui;
+use egui::epaint::Shape;
 use egui_kittest::{kittest::Queryable, Harness};
 
 // The snapshots live in fixtures/ so the Android app's BoardScreenTest draws the same ones.
@@ -54,7 +56,8 @@ fn needs_you_is_listed_first_and_cards_show_their_gate_and_pr() {
     // AC-6, app side: when each source's data was last refreshed.
     harness.get_by_label("Last refreshed: linear 0 s ago, github 10 min ago");
     // AC-5, app side: the card names its repo, and a sub-ticket from another repo names its own.
-    harness.get_by_label("bbooth/sdlc-board");
+    // The card names its repo without the owner; a sub-ticket elsewhere names it in full.
+    harness.get_by_label("sdlc-board");
     harness.get_by_label("bbooth/booking");
 }
 
@@ -128,26 +131,35 @@ fn each_card_shows_its_state_in_its_colors_in_both_themes() {
         ] {
             harness.get_by_label(line);
         }
-        let mut seen = Vec::new();
-        for kind in board_core::state::KINDS {
-            let colors = board_core::palette::state(kind);
-            let pick = |p: board_core::palette::Pair| {
-                let c = p.pick(dark);
-                egui::Color32::from_rgb(c.0, c.1, c.2)
-            };
-            let t = board_api::Ticket {
-                state: Some(board_api::TicketState { kind: kind.into(), ..Default::default() }),
-                ..Default::default()
-            };
-            let ctx = egui::Context::default();
-            ctx.set_visuals(if dark { egui::Visuals::dark() } else { egui::Visuals::light() });
-            let mut got = None;
-            ctx.run_ui(egui::RawInput::default(), |ui| got = board_app::card_colors(ui, &t)).textures_delta.clear();
-            assert_eq!(got, Some((pick(colors.ink), pick(colors.tint))), "{kind} dark={dark}");
-            seen.push(got);
+        let painted = Painted::of(&harness);
+        let pick = |p: Pair| {
+            let c = p.pick(dark);
+            egui::Color32::from_rgb(c.0, c.1, c.2)
+        };
+        // Each card's stripe and tint in its state's colors.
+        for (id, kind) in [("TRU-60", "working"), ("TRU-61", "needs_you"), ("TRU-67", "stuck"), ("TRU-66", "waiting")] {
+            let c = palette::state(kind);
+            let card = painted.card(id).unwrap_or_else(|| panic!("{id} has no stripe, dark={dark}"));
+            assert_eq!(card.stripe, pick(c.ink), "{id} stripe, dark={dark}");
+            assert_eq!(card.tint, Some(pick(c.tint)), "{id} tint, dark={dark}");
         }
-        seen.dedup();
-        assert_eq!(seen.len(), 4);
+        // The state line, gate, checks, stage headers and summary counts in their colors.
+        let text = |t: &str| painted.color(t).unwrap_or_else(|| panic!("{t} isn't painted, dark={dark}"));
+        assert_eq!(text("Stuck · no activity for 3 h"), pick(palette::state("stuck").ink));
+        assert_eq!(text("Plan round 1: pass"), pick(palette::gate(true)));
+        assert_eq!(text("Adversarial review round 1: fail"), pick(palette::gate(false)));
+        assert_eq!(text("PR #22 checks pending"), pick(palette::checks(Checks::Pending)));
+        assert_eq!(text("PR #23 checks pass"), pick(palette::checks(Checks::Pass)));
+        assert_eq!(text("Feature"), pick(palette::type_label("Feature")));
+        for stage in ["Intake (0)", "Build (1)", "Outcome (1)"] {
+            let name = stage.split(" (").next().unwrap();
+            assert_eq!(text(stage), pick(palette::stage(name)), "{stage}");
+        }
+        for (kind, part) in
+            [("needs_you", "2 need you"), ("working", "2 working"), ("stuck", "3 stuck"), ("waiting", "1 waiting")]
+        {
+            assert_eq!(text(part), pick(palette::state(kind).ink), "{part}");
+        }
     }
 }
 
@@ -162,7 +174,8 @@ fn empty_stages_are_narrow_and_sub_tickets_fold_under_their_count() {
     let empty = left(&harness, "Spec (1)") - left(&harness, "Intake (0)");
     let full = left(&harness, "Ready for approval (1)") - left(&harness, "Spec (1)");
     assert!(empty < 100.0 && full > 200.0, "empty {empty}, full {full}");
-    for text in ["Feature", "High", "Brad Booth", "Bug", "Urgent", "Chore", "Medium"] {
+    assert_eq!(harness.query_all_by_label("Brad Booth").count(), 2);
+    for text in ["Feature", "High", "Bug", "Urgent", "Chore", "Medium"] {
         harness.get_by_label(text);
     }
     harness.get_by_label("Plan round 1: pass");
@@ -186,4 +199,118 @@ fn states_are_not_drawn_before_every_source_has_read() {
     assert!(harness.query_by_label_contains("2 need you").is_none());
     assert!(harness.query_by_label("Stuck (3)").is_none());
     assert!(harness.query_by_label("Working · moved 4 min ago").is_none());
+}
+
+/// A card as painted: its stripe's color and rect, and its fill.
+struct Card {
+    stripe: egui::Color32,
+    rect: egui::Rect,
+    tint: Option<egui::Color32>,
+}
+
+/// What a frame painted: each run of text with its color and rect, and each
+/// filled rect, so tests check the colors drawn rather than the code that picks them.
+struct Painted {
+    texts: Vec<(String, egui::Color32, egui::Rect)>,
+    fills: Vec<(egui::Rect, egui::Color32)>,
+}
+
+impl Painted {
+    fn of(harness: &Harness) -> Self {
+        let mut p = Painted { texts: Vec::new(), fills: Vec::new() };
+        fn walk(shape: &Shape, p: &mut Painted) {
+            match shape {
+                Shape::Vec(v) => v.iter().for_each(|s| walk(s, p)),
+                Shape::Rect(r) if r.fill != egui::Color32::TRANSPARENT => p.fills.push((r.rect, r.fill)),
+                Shape::Text(t) => {
+                    let job = &t.galley.job;
+                    for row in &t.galley.rows {
+                        let rect = row.rect().translate(t.pos.to_vec2());
+                        for section in &job.sections {
+                            let r = &section.byte_range;
+                            let text = job.text[r.start.0..r.end.0].trim().to_string();
+                            let color = t.override_text_color.unwrap_or(section.format.color);
+                            if !text.is_empty() {
+                                p.texts.push((text, color, rect));
+                            }
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        harness.output().shapes.iter().for_each(|c| walk(&c.shape, &mut p));
+        p
+    }
+
+    fn color(&self, text: &str) -> Option<egui::Color32> {
+        self.texts.iter().find(|(t, ..)| t == text).map(|(_, c, _)| *c)
+    }
+
+    /// The card whose id is painted at its top: a stripe 4 px wide down its
+    /// left edge, and the fill behind it.
+    fn card(&self, id: &str) -> Option<Card> {
+        let (_, _, at) = self.texts.iter().find(|(t, ..)| t == id)?;
+        let (rect, stripe) = self.fills.iter().find(|(r, _)| {
+            (r.width() - 4.0).abs() < 0.5
+                && r.height() > 20.0
+                && r.y_range().contains(at.center().y)
+                && r.left() < at.left()
+                && at.left() - r.left() < 20.0
+        })?;
+        // The smallest fill around the stripe is the card's; larger ones are the panels behind.
+        let tint = self
+            .fills
+            .iter()
+            .filter(|(r, c)| c != stripe && r.contains(rect.center()) && r.width() > 100.0)
+            .min_by(|a, b| a.0.area().total_cmp(&b.0.area()))
+            .map(|(_, c)| *c);
+        Some(Card { stripe: *stripe, rect: *rect, tint })
+    }
+
+    /// How many lines of text a card's rect holds, counting text side by
+    /// side as one line.
+    fn lines(&self, card: &Card) -> usize {
+        let mut tops: Vec<f32> = self
+            .texts
+            .iter()
+            .filter(|(_, _, r)| {
+                card.rect.y_range().contains(r.center().y)
+                    && r.left() > card.rect.left()
+                    && r.left() < card.rect.left() + 270.0
+            })
+            .map(|(_, _, r)| r.center().y)
+            .collect();
+        tops.sort_by(f32::total_cmp);
+        tops.dedup_by(|a, b| (*a - *b).abs() < 6.0);
+        tops.len()
+    }
+}
+
+// AC-8 of TRU-44: every card, the epic with Type, priority, assignee, gate,
+// PR and sub-tickets included, fits in at most five lines in both themes.
+#[test]
+fn every_card_fits_in_five_lines() {
+    for dark in [false, true] {
+        let harness = states(dark);
+        let painted = Painted::of(&harness);
+        for id in ["TRU-60", "TRU-61", "TRU-62", "TRU-64", "TRU-65", "TRU-66", "TRU-67", "TRU-68"] {
+            let card = painted.card(id).unwrap_or_else(|| panic!("{id} not painted"));
+            let lines = painted.lines(&card);
+            assert!(lines <= 5, "{id} takes {lines} lines, dark={dark}");
+        }
+        let epic = painted.card("TRU-62").unwrap();
+        assert_eq!(painted.lines(&epic), 5, "TRU-62 carries every field");
+    }
+}
+
+// A snapshot from a server older than TRU-47 has no states: the board counts
+// nothing rather than "0 need you" above a Needs you list.
+#[test]
+fn a_board_without_states_shows_no_summary() {
+    let snap: Snapshot = serde_json::from_str(NEEDS_YOU).unwrap();
+    let harness = Harness::new_ui(|ui| board_app::board(ui, &snap, 1000));
+    assert!(harness.query_by_label_contains("need you ·").is_none());
+    assert!(harness.query_by_label_contains("States show once").is_none());
+    harness.get_by_label("Needs you (4)");
 }
