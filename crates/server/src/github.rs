@@ -224,15 +224,15 @@ impl GitHub {
         };
         let mut read_at = crate::sources::now();
         // A merged PR's checks no longer matter; the card says it merged.
-        let checks = if merged {
-            Checks::Pass
+        let (checks, checks_since) = if merged {
+            (Checks::Pass, None)
         } else {
             match self.get(&format!("{base}/commits/{at}/check-runs"), &[("per_page", "100")]).await {
-                Ok(runs) => checks(runs.as_ref().unwrap_or(&Value::Null)),
+                Ok(runs) => checks_and_since(runs.as_ref().unwrap_or(&Value::Null)),
                 Err(e) => {
                     failed("checks", e, before.is_some());
                     read_at = before.map_or(read_at, |b| b.read_at);
-                    before.map_or(Checks::Unknown, |b| b.pr.checks)
+                    before.map_or((Checks::Unknown, None), |b| (b.pr.checks, b.pr.checks_since))
                 }
             }
         };
@@ -247,7 +247,8 @@ impl GitHub {
             },
         };
         let url = p["html_url"].as_str().unwrap_or_default().into();
-        let pr = Pr { number, title: title.into(), url, checks, merged };
+        let updated_at = p["updated_at"].as_str().and_then(crate::time::unix);
+        let pr = Pr { number, title: title.into(), url, checks, merged, updated_at, checks_since };
         let (draft, by_branch, at) = (p["draft"] == true, on_branch.is_some(), at.into());
         Some(PrInfo { repo: repo.name.clone(), ticket, pr, draft, by_branch, gate, at, gate_read, read_at })
     }
@@ -281,13 +282,29 @@ impl GitHub {
     }
 }
 
+/// The checks' state, and since when: the first failure, the first run
+/// started while any is pending, or the last to finish when all passed.
+/// A new push gets new runs, so red since an hour ago means no push since.
+pub fn checks_and_since(runs: &Value) -> (Checks, Option<i64>) {
+    let state = checks(runs);
+    let runs = runs["check_runs"].as_array().map(Vec::as_slice).unwrap_or_default();
+    let at = |r: &Value, field: &str| r[field].as_str().and_then(crate::time::unix);
+    let since = match state {
+        Checks::Fail => runs.iter().filter(|r| failed(r)).filter_map(|r| at(r, "completed_at")).min(),
+        Checks::Pending => runs.iter().filter_map(|r| at(r, "started_at")).min(),
+        _ => runs.iter().filter_map(|r| at(r, "completed_at")).max(),
+    };
+    (state, since)
+}
+
+fn failed(r: &Value) -> bool {
+    matches!(r["conclusion"].as_str(), Some("failure" | "cancelled" | "timed_out" | "action_required"))
+}
+
 /// Fail if any check failed, pending while any runs (or none has started), else pass.
 pub fn checks(runs: &Value) -> Checks {
     let runs = runs["check_runs"].as_array().map(Vec::as_slice).unwrap_or_default();
-    let failed = |r: &&Value| {
-        matches!(r["conclusion"].as_str(), Some("failure" | "cancelled" | "timed_out" | "action_required"))
-    };
-    if runs.iter().any(|r| failed(&r)) {
+    if runs.iter().any(failed) {
         Checks::Fail
     } else if runs.is_empty() || runs.iter().any(|r| r["status"] != "completed") {
         Checks::Pending

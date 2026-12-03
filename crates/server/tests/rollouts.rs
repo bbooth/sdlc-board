@@ -10,7 +10,7 @@ const LIST: &str = include_str!("fixtures/rollouts.json");
 fn issue(id: &str, repo: &str, stage: &str) -> Issue {
     let (title, url) = (format!("{id} title"), format!("https://linear.app/t/{id}"));
     let (repo, stage) = (repo.into(), Some(stage.into()));
-    Issue { id: id.into(), title, url, repo, stage, parent: None, open: true, gates: vec![] }
+    Issue { id: id.into(), title, url, repo, stage, parent: None, open: true, gates: vec![], ..Default::default() }
 }
 
 /// Stands in for Linear: the tickets are all the snapshot needs from it.
@@ -89,7 +89,7 @@ async fn only_a_rollout_in_flight_shows_on_its_tickets_card() {
 fn a_merged_ticket_still_in_pr_review_shows_its_rollout() {
     let pr = |ticket: &str, number: u64, merged: bool| {
         let url = format!("https://github.com/bbooth/booking/pull/{number}");
-        let pr = Pr { number, title: ticket.into(), url, checks: Checks::Pass, merged };
+        let pr = Pr { number, title: ticket.into(), url, checks: Checks::Pass, merged, ..Default::default() };
         let (repo, ticket, at) = ("bbooth/booking".into(), ticket.into(), format!("sha{number}"));
         PrInfo { repo, ticket, pr, draft: false, by_branch: true, gate: None, at, gate_read: true, read_at: 0 }
     };

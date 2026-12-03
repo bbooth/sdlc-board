@@ -1,0 +1,114 @@
+{
+  "schema": 1,
+  "stage": "verify",
+  "ticket": "TRU-45",
+  "round": 1,
+  "result": "pass",
+  "recorded_at": "2026-12-03T05:30:24.530Z",
+  "inputs": {
+    "branch": "feat/tru-45-state-signals",
+    "commit": "87ebc6f",
+    "build_record": ".sdlc/records/TRU-45/build-2.json"
+  },
+  "agent": {
+    "name": "check-verify",
+    "kind": "deterministic"
+  },
+  "checks": [
+    {
+      "name": "build_passed",
+      "pass": true,
+      "detail": ".sdlc/records/TRU-45/build-2.json says pass at df3fe48"
+    },
+    {
+      "name": "same_code",
+      "pass": true,
+      "detail": "Only records changed since df3fe48"
+    },
+    {
+      "name": "committed",
+      "pass": true,
+      "detail": "Clean at 87ebc6f"
+    },
+    {
+      "name": "verified_commit",
+      "pass": true,
+      "detail": "The verifier judged 87ebc6f"
+    },
+    {
+      "name": "criteria_covered",
+      "pass": true,
+      "detail": "A verdict for each of AC-1"
+    },
+    {
+      "name": "criteria_met",
+      "pass": true,
+      "detail": "Every criterion is met"
+    },
+    {
+      "name": "evidence",
+      "pass": true,
+      "detail": "5 pieces of evidence, each criterion observed running"
+    },
+    {
+      "name": "end_to_end",
+      "pass": true,
+      "detail": "Has e2e evidence, which this diff needs"
+    },
+    {
+      "name": "tests_exist",
+      "pass": true,
+      "detail": "4 named tests are in the repo"
+    },
+    {
+      "name": "rerun:AC-1",
+      "pass": true,
+      "detail": "crates/server/tests/signals.rs:an_ask_shows_in_needs_you_until_the_label_comes_off passed: cargo test -p board-server --test signals an_ask_shows_in_needs_you_until_the_label_comes_off -- --exact"
+    },
+    {
+      "name": "rerun:AC-1",
+      "pass": true,
+      "detail": "crates/server/tests/signals.rs:the_waiting_on_owner_label_carries_what_the_comment_naming_it_asks passed: cargo test -p board-server --test signals the_waiting_on_owner_label_carries_what_the_comment_naming_it_asks -- --exact"
+    },
+    {
+      "name": "rerun:AC-1",
+      "pass": true,
+      "detail": "crates/server/tests/signals.rs:a_snapshot_from_before_these_fields_still_reads passed: cargo test -p board-server --test signals a_snapshot_from_before_these_fields_still_reads -- --exact"
+    },
+    {
+      "name": "rerun:AC-1",
+      "pass": true,
+      "detail": "crates/core/tests/words.rs:an_agents_ask_says_what_it_needs passed: cargo test -p board-core --test words an_agents_ask_says_what_it_needs -- --exact"
+    },
+    {
+      "name": "no_blocking_findings",
+      "pass": true,
+      "detail": "3 findings, none blocking and open"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "crates/server/src/linear.rs ask(): when the comment that names the label has only the label on its first line, as in '**Waiting on owner**' with the request on a later line, the detail is 'Waiting on owner**' rather than what is asked. I saw this in a scratch parse_page test. The trailing markdown isn't stripped, and the parser doesn't fall through to the next non-empty line."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "crates/server/src/linear.rs parse_page: the label matches only by exact case and only with no label group (l[\"name\"] == name && parent null). A label named 'waiting on owner', or 'Waiting on owner' placed in a group, gives no ask, so that ticket would silently stay out of Needs you. I saw this in a scratch test. The live label is ungrouped and spelled exactly, so the AC holds today."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "The field names differ from T-1's plan. The plan has Ticket.kind_label, Pr.head_at and Pr.checks_changed_at; the code has type_label, updated_at (the PR's updated time, not the head commit's date) and checks_since. AC-1 isn't affected, but the later tasks and the plan should agree on the names."
+    }
+  ],
+  "decision": "Advance to Adversarial review",
+  "evidence": [
+    "AC-1 test crates/server/tests/signals.rs:an_ask_shows_in_needs_you_until_the_label_comes_off: PASS. It fails (assert at signals.rs:87) once the out.extend(asks...) line in board::needs_you is removed.",
+    "AC-1 test crates/server/tests/signals.rs:the_waiting_on_owner_label_carries_what_the_comment_naming_it_asks: PASS. It fails (assert at signals.rs:63) when the parser stops matching the 'Waiting on owner' label.",
+    "AC-1 test crates/server/tests/signals.rs:a_snapshot_from_before_these_fields_still_reads: PASS",
+    "AC-1 test crates/core/tests/words.rs:an_agents_ask_says_what_it_needs: PASS",
+    "AC-1 e2e GET http://127.0.0.1:18080/v1/snapshot (local board-server at 87ebc6f against live Linear and GitHub): 200. needs_you = [{kind:'ask', id:'TRU-13', title:\"Build the board's Android app in Kotlin on the shared Rust core\", detail:'try the Android board on your phone (the Outcome check).'}]. TRU-13's ticket carries the same ask. Of the 11 tickets on the board, only TRU-13 has an ask, and the labelless ones (TRU-44, TRU-45, TRU-8, TRU-17, TRU-32, TRU-39 and others) have none."
+  ]
+}

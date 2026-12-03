@@ -12,12 +12,13 @@ fn issue(id: &str, stage: &str, open: bool) -> Issue {
         parent: None,
         open,
         gates: vec![],
+        ..Issue::default()
     }
 }
 
 fn pr(ticket: &str, number: u64, checks: Checks, draft: bool) -> PrInfo {
     let url = format!("https://github.com/bbooth/booking/pull/{number}");
-    let pr = Pr { number, title: format!("{ticket}: pr"), url, checks, merged: false };
+    let pr = Pr { number, title: format!("{ticket}: pr"), url, checks, merged: false, ..Default::default() };
     let (at, gate_read, read_at) = (format!("sha{number}"), true, 0);
     PrInfo { repo: "r".into(), ticket: ticket.into(), pr, draft, by_branch: true, gate: None, at, gate_read, read_at }
 }

@@ -163,6 +163,7 @@ async fn a_card_shows_the_latest_gate_from_its_comments_or_its_branch_and_its_pr
                 board_server::gates::from_comment(body, Some(&format!("2026-11-24T{h:02}:00:00.000Z")))
             })
             .collect(),
+        ..board::Issue::default()
     };
     let issues = [
         issue("TRU-6", &[(0, "### Gate: Build (pass) · round 1\n- Checks: ...")]),

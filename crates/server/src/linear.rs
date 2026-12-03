@@ -7,14 +7,19 @@ use std::time::Duration;
 
 pub const ENDPOINT: &str = "https://api.linear.app/graphql";
 const STAGE_GROUP: &str = "Stage";
+/// The label an agent sets when it asks the owner for something.
+pub const ASK_LABEL: &str = "Waiting on owner";
+const TYPES: [&str; 3] = ["Feature", "Bug", "Chore"];
 // A project with more open tickets than this is beyond a one-person board.
 const MAX_PAGES: usize = 10;
 
-// Linear lists comments newest first, so a ticket's latest gate is in the first 50.
+// Linear lists comments newest first, so a ticket's latest gate is in the
+// first 50. Children are read whatever their state, for "3/4 done"; 25
+// keeps the query under Linear's complexity limit at 100 issues a page.
 const QUERY: &str = r#"query Board($team: String!, $project: String!, $after: String) {
   issues(first: 100, after: $after, filter: {team: {key: {eq: $team}}, project: {name: {eq: $project}}, state: {type: {nin: ["completed", "canceled"]}}}) {
     pageInfo { hasNextPage endCursor }
-    nodes { identifier title url state { type } parent { identifier } labels { nodes { name parent { name } } } comments(first: 50, orderBy: createdAt) { nodes { body createdAt } } }
+    nodes { identifier title url updatedAt priority assignee { name } state { type } parent { identifier } labels { nodes { name parent { name } } } comments(first: 50, orderBy: createdAt) { nodes { body createdAt } } children(first: 25) { nodes { state { type } } } }
   }
 }"#;
 
@@ -128,6 +133,13 @@ pub fn parse_page(body: &str, repo: &str) -> anyhow::Result<Page> {
         .iter()
         .map(|n| {
             let labels = n["labels"]["nodes"].as_array().map(Vec::as_slice).unwrap_or_default();
+            let label = |name: &str| labels.iter().any(|l| l["name"] == name && l["parent"].is_null());
+            let comments = n["comments"]["nodes"].as_array().map(Vec::as_slice).unwrap_or_default();
+            let children = n["children"]["nodes"].as_array().map(Vec::as_slice).unwrap_or_default();
+            let done = |c: &&Value| matches!(c["state"]["type"].as_str(), Some("completed" | "canceled"));
+            // Comments come newest first, so the first one is the latest activity.
+            let commented = comments.first().and_then(|c| crate::time::unix(c["createdAt"].as_str()?));
+            let updated = n["updatedAt"].as_str().and_then(crate::time::unix);
             Ok(Issue {
                 id: text(&n["identifier"]).ok_or_else(|| anyhow::anyhow!("Linear issue without an identifier"))?,
                 title: text(&n["title"]).unwrap_or_default(),
@@ -136,16 +148,40 @@ pub fn parse_page(body: &str, repo: &str) -> anyhow::Result<Page> {
                 stage: labels.iter().find(|l| l["parent"]["name"] == STAGE_GROUP).and_then(|l| text(&l["name"])),
                 parent: text(&n["parent"]["identifier"]),
                 open: !matches!(n["state"]["type"].as_str(), Some("completed" | "canceled")),
-                gates: n["comments"]["nodes"]
-                    .as_array()
-                    .into_iter()
-                    .flatten()
+                gates: comments
+                    .iter()
                     .filter_map(|c| Some(gates::from_comment(c["body"].as_str()?, c["createdAt"].as_str())))
                     .flatten()
                     .collect(),
+                updated_at: updated.max(commented),
+                type_label: TYPES.iter().find(|t| label(t)).map(|t| (*t).into()),
+                priority: n["priority"].as_u64().unwrap_or(0).min(4) as u8,
+                assignee: text(&n["assignee"]["name"]),
+                children_done: children.iter().filter(done).count() as u32,
+                children_total: children.len() as u32,
+                ask: label(ASK_LABEL).then(|| ask(comments)),
             })
         })
         .collect::<anyhow::Result<_>>()?;
     let next = if conn["pageInfo"]["hasNextPage"] == true { text(&conn["pageInfo"]["endCursor"]) } else { None };
     Ok(Page { issues, next })
+}
+
+/// What the owner is asked for: the first line of the newest comment that
+/// names the label (agents start it "Waiting on owner: ..."), else of the
+/// newest comment, without the label's name.
+fn ask(comments: &[Value]) -> String {
+    let bodies = comments.iter().filter_map(|c| c["body"].as_str());
+    let named = bodies.clone().find(|b| b.to_lowercase().contains(&ASK_LABEL.to_lowercase()));
+    let line = named.or(bodies.clone().next()).and_then(|b| b.lines().map(str::trim).find(|l| !l.is_empty()));
+    let Some(line) = line else { return "no comment says what".into() };
+    let bare = line.trim_start_matches(['#', '*', '>', ' ']);
+    let rest =
+        bare.get(..ASK_LABEL.len()).filter(|p| p.eq_ignore_ascii_case(ASK_LABEL)).map(|_| &bare[ASK_LABEL.len()..]);
+    let rest = rest.map(|r| r.trim_start_matches(['*', ':', ' ', '-'])).unwrap_or(bare);
+    if rest.is_empty() {
+        bare.into()
+    } else {
+        rest.into()
+    }
 }

@@ -38,7 +38,7 @@ pub struct Column {
     pub tickets: Vec<Ticket>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Ticket {
     /// The tracker's identifier, e.g. `TRU-8`.
     pub id: String,
@@ -55,6 +55,28 @@ pub struct Ticket {
     /// Canary rollouts in flight that release this ticket.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub rollouts: Vec<Rollout>,
+    /// Unix seconds of the newest Linear update or comment, PR update or
+    /// gate record: the last time anyone moved it.
+    #[serde(default)]
+    pub last_activity: Option<i64>,
+    /// Its Type label: `Feature`, `Bug` or `Chore`.
+    #[serde(default)]
+    pub type_label: Option<String>,
+    /// Linear's priority: 0 none, 1 urgent, 2 high, 3 medium, 4 low.
+    #[serde(default)]
+    pub priority: u8,
+    #[serde(default)]
+    pub assignee: Option<String>,
+    /// Its sub-tickets in Linear, done ones included (the board shows only
+    /// the open ones as children).
+    #[serde(default)]
+    pub children_done: u32,
+    #[serde(default)]
+    pub children_total: u32,
+    /// What an agent asked the owner for, while the ticket has the
+    /// `Waiting on owner` label.
+    #[serde(default)]
+    pub ask: Option<String>,
 }
 
 // Fields added to /v1 later carry #[serde(default)], so an app can read an
@@ -71,7 +93,7 @@ pub struct Gate {
     pub at: Option<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Pr {
     pub number: u64,
     pub title: String,
@@ -80,6 +102,13 @@ pub struct Pr {
     pub checks: Checks,
     #[serde(default)]
     pub merged: bool,
+    /// Unix seconds GitHub last updated it (a push, a review, a comment).
+    #[serde(default)]
+    pub updated_at: Option<i64>,
+    /// Unix seconds its checks have been in their state since: the first
+    /// failure, the first run started, or the last to pass.
+    #[serde(default)]
+    pub checks_since: Option<i64>,
 }
 
 /// An Argo canary rollout that hasn't finished: a new version is partway
@@ -101,7 +130,7 @@ pub struct Rollout {
     pub analysis: Option<String>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Checks {
     Pass,
@@ -109,15 +138,19 @@ pub enum Checks {
     Pending,
     /// Not read (its read failed with nothing earlier to keep), or a state
     /// from a newer server.
+    #[default]
     #[serde(other)]
     Unknown,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct NeedsYou {
-    /// `approve` (a spec), `merge` (a green PR) or `blocked`.
+    /// `approve` (a spec), `merge` (a green PR), `blocked`, or `ask`
+    /// (an agent's ask, in `detail`).
     pub kind: String,
     pub id: String,
     pub title: String,
     pub url: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub detail: Option<String>,
 }

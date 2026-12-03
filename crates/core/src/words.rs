@@ -47,16 +47,19 @@ pub fn needs_you_heading(items: &[NeedsYou]) -> String {
     format!("Needs you ({})", items.len())
 }
 
-/// "Approve the spec: TRU-20 A spec".
+/// "Approve the spec: TRU-20 A spec", or for an agent's ask
+/// "Asked: TRU-13 Android app · Try the APK on your phone".
 pub fn needs_you(n: &NeedsYou) -> String {
     let what = match n.kind.as_str() {
         "approve" => "Approve the spec",
         "merge" => "Merge",
         "blocked" => "Blocked",
+        "ask" => "Asked",
         // A kind from a newer server: show it as it is rather than mislabel it.
         other => other,
     };
-    format!("{what}: {} {}", n.id, n.title)
+    let detail = n.detail.as_ref().map_or(String::new(), |d| format!(" · {d}"));
+    format!("{what}: {} {}{detail}", n.id, n.title)
 }
 
 /// "Build (3)".

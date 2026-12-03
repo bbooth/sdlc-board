@@ -12,3 +12,4 @@ pub mod linear;
 pub mod metrics;
 pub mod routes;
 pub mod sources;
+pub mod time;
