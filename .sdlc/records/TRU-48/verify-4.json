@@ -1,0 +1,174 @@
+{
+  "schema": 1,
+  "stage": "verify",
+  "ticket": "TRU-48",
+  "round": 4,
+  "result": "pass",
+  "recorded_at": "2026-12-03T21:59:57.451Z",
+  "inputs": {
+    "branch": "feat/tru-48-board-colors",
+    "commit": "deb6dd7",
+    "build_record": ".sdlc/records/TRU-48/build-4.json"
+  },
+  "agent": {
+    "name": "check-verify",
+    "kind": "deterministic"
+  },
+  "checks": [
+    {
+      "name": "build_passed",
+      "pass": true,
+      "detail": ".sdlc/records/TRU-48/build-4.json says pass at 444085b"
+    },
+    {
+      "name": "same_code",
+      "pass": true,
+      "detail": "Only records changed since 444085b"
+    },
+    {
+      "name": "committed",
+      "pass": true,
+      "detail": "Clean at deb6dd7"
+    },
+    {
+      "name": "verified_commit",
+      "pass": true,
+      "detail": "The verifier judged deb6dd7"
+    },
+    {
+      "name": "criteria_covered",
+      "pass": true,
+      "detail": "A verdict for each of AC-6, AC-7, AC-8, AC-9"
+    },
+    {
+      "name": "criteria_met",
+      "pass": true,
+      "detail": "Every criterion is met"
+    },
+    {
+      "name": "evidence",
+      "pass": true,
+      "detail": "20 pieces of evidence, each criterion observed running"
+    },
+    {
+      "name": "end_to_end",
+      "pass": true,
+      "detail": "Has e2e and browser evidence, which this diff needs"
+    },
+    {
+      "name": "tests_exist",
+      "pass": true,
+      "detail": "13 named tests are in the repo"
+    },
+    {
+      "name": "rerun:AC-6",
+      "pass": true,
+      "detail": "crates/core/tests/words.rs:an_epic_in_needs_you_is_counted_there passed: cargo test -p board-core --test words an_epic_in_needs_you_is_counted_there -- --exact"
+    },
+    {
+      "name": "rerun:AC-6",
+      "pass": true,
+      "detail": "crates/core/tests/words.rs:the_summary_counts_each_state passed: cargo test -p board-core --test words the_summary_counts_each_state -- --exact"
+    },
+    {
+      "name": "rerun:AC-6",
+      "pass": true,
+      "detail": "crates/core/tests/words.rs:a_third_source_that_never_reads_does_not_hold_states_back passed: cargo test -p board-core --test words a_third_source_that_never_reads_does_not_hold_states_back -- --exact"
+    },
+    {
+      "name": "rerun:AC-6",
+      "pass": true,
+      "detail": "crates/app/tests/board.rs:the_summary_and_stuck_list_come_before_the_columns passed: cargo test -p board-app --test board the_summary_and_stuck_list_come_before_the_columns -- --exact"
+    },
+    {
+      "name": "rerun:AC-6",
+      "pass": true,
+      "detail": "crates/app/tests/board.rs:states_are_not_drawn_before_every_source_has_read passed: cargo test -p board-app --test board states_are_not_drawn_before_every_source_has_read -- --exact"
+    },
+    {
+      "name": "rerun:AC-7",
+      "pass": true,
+      "detail": "crates/app/tests/board.rs:each_card_shows_its_state_in_its_colors_in_both_themes passed: cargo test -p board-app --test board each_card_shows_its_state_in_its_colors_in_both_themes -- --exact"
+    },
+    {
+      "name": "rerun:AC-7",
+      "pass": true,
+      "detail": "crates/core/tests/palette.rs:each_state_has_its_own_color_that_reads_on_its_card_in_both_themes passed: cargo test -p board-core --test palette each_state_has_its_own_color_that_reads_on_its_card_in_both_themes -- --exact"
+    },
+    {
+      "name": "rerun:AC-7",
+      "pass": true,
+      "detail": "crates/core/tests/palette.rs:checks_gates_and_stages_have_their_colors_and_read_on_the_background passed: cargo test -p board-core --test palette checks_gates_and_stages_have_their_colors_and_read_on_the_background -- --exact"
+    },
+    {
+      "name": "rerun:AC-8",
+      "pass": true,
+      "detail": "crates/app/tests/board.rs:every_card_fits_in_five_lines passed: cargo test -p board-app --test board every_card_fits_in_five_lines -- --exact"
+    },
+    {
+      "name": "rerun:AC-8",
+      "pass": true,
+      "detail": "crates/app/tests/board.rs:empty_stages_are_narrow_and_sub_tickets_fold_under_their_count passed: cargo test -p board-app --test board empty_stages_are_narrow_and_sub_tickets_fold_under_their_count -- --exact"
+    },
+    {
+      "name": "rerun:AC-8",
+      "pass": true,
+      "detail": "crates/core/tests/words.rs:priority_and_sub_ticket_progress_read_like_linear passed: cargo test -p board-core --test words priority_and_sub_ticket_progress_read_like_linear -- --exact"
+    },
+    {
+      "name": "rerun:AC-9",
+      "pass": true,
+      "detail": "crates/core/tests/words.rs:each_state_and_reason_is_worded_with_its_time passed: cargo test -p board-core --test words each_state_and_reason_is_worded_with_its_time -- --exact"
+    },
+    {
+      "name": "rerun:AC-9",
+      "pass": true,
+      "detail": "crates/app/tests/board.rs:each_card_shows_its_state_in_its_colors_in_both_themes passed: cargo test -p board-app --test board each_card_shows_its_state_in_its_colors_in_both_themes -- --exact"
+    },
+    {
+      "name": "no_blocking_findings",
+      "pass": true,
+      "detail": "3 findings, none blocking and open"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "crates/core/src/state.rs:123 (counted) vs crates/server/src/sources.rs:245 (collect): the client now counts an epic that is itself in Needs you, but the server's collect for the board_tickets metric still skips any ticket with sub-tickets. For a Blocked or asked-about epic, the board's summary says one more 'need you' than board_tickets{state=\"needs_you\"} reports. The old comment claimed parity with the server ('as the server's board_tickets does'), and the fix removed that claim without aligning the server."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "crates/app/tests/board.rs: no egui render test draws an epic in Needs you. The fix is covered only at the core level (words.rs:an_epic_in_needs_you_is_counted_there), so an app-side count that bypassed state::counted would not be caught. I confirmed it in the browser this round (epic-blocked-light.png)."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "crates/app/src/lib.rs (children): this round-3 minor finding is still open. When a card is opened, the sub-ticket ids (e.g. TRU-63 on the red TRU-62 card) are still drawn in link blue, while top-level card ids use the strong text color. Seen in /mnt/project-files/sdlc-board/tru-48-verify-r4/fixture-subtickets-open-light.png."
+    }
+  ],
+  "decision": "Advance to Adversarial review",
+  "evidence": [
+    "AC-6 test crates/core/tests/words.rs:an_epic_in_needs_you_is_counted_there: 1 passed at deb6dd7; FAILED against the pre-fix state.rs at a133fc5 (summary '2 need you · 2 working · 3 stuck · 1 waiting', expected '3 need you · ...')",
+    "AC-6 test crates/core/tests/words.rs:the_summary_counts_each_state: 1 passed",
+    "AC-6 test crates/core/tests/words.rs:a_third_source_that_never_reads_does_not_hold_states_back: 1 passed",
+    "AC-6 test crates/app/tests/board.rs:the_summary_and_stuck_list_come_before_the_columns: 1 passed",
+    "AC-6 test crates/app/tests/board.rs:states_are_not_drawn_before_every_source_has_read: 1 passed",
+    "AC-6 e2e GET http://127.0.0.1:18484/v1/snapshot against the branch's release board-server at deb6dd7, run with BOARD_NO_ACCESS=1, BOARD_WEB_DIR set to a fresh wasm build, a scratch board.toml (booking has rollout_namespace) and KUBE_ENDPOINT=http://127.0.0.1:1: 200 with a JSON snapshot. sources: cluster with no last_good and the rollouts read error, and linear and github each with a last_good time and no error. Columns: Intake 1, Build 3 (epics TRU-44 stuck, TRU-50 stuck, TRU-8 waiting), Outcome 3, the other stages 0. needs_you: TRU-58 ask and TRU-13 ask. Counting as the fixed state::counted does gave needs_you 2, working 2, stuck 2, waiting 4, which is what the web build drew from that server. No epic in this live data was in Needs you.",
+    "AC-6 browser Web (wasm) build at deb6dd7 in headless Chromium (Playwright, swiftshader) against the live server above. Screenshots: /mnt/project-files/sdlc-board/tru-48-verify-r4/live-light.png and live-dark.png: 'cluster is stale (no good read yet)', then '2 need you · 2 working · 2 stuck · 4 waiting' with each part in its state's color, above Needs you (2) and Stuck (2).",
+    "AC-6 browser crates/app/tests/fixtures/states.json served with its times moved to now, with epic TRU-62 moved to Blocked, its state set to needs_you/blocked and a 'blocked' Needs you item added. Screenshots: /mnt/project-files/sdlc-board/tru-48-verify-r4/epic-blocked-light.png and epic-blocked-dark.png: Summary '3 need you · 2 working · 3 stuck · 1 waiting' above 'Needs you (3)' (TRU-61, TRU-68, Blocked: TRU-62). The count agrees with the list, and the TRU-62 card is amber with '3/4 sub-tickets done', in light and dark.",
+    "AC-7 test crates/app/tests/board.rs:each_card_shows_its_state_in_its_colors_in_both_themes: 1 passed",
+    "AC-7 test crates/core/tests/palette.rs:each_state_has_its_own_color_that_reads_on_its_card_in_both_themes: 1 passed",
+    "AC-7 test crates/core/tests/palette.rs:checks_gates_and_stages_have_their_colors_and_read_on_the_background: 1 passed",
+    "AC-7 browser /mnt/project-files/sdlc-board/tru-48-verify-r4/fixture-light.png, epic-blocked-light.png and epic-blocked-dark.png: TRU-60 and TRU-64 have a blue stripe and tint, TRU-61 and TRU-68 amber, TRU-67, TRU-62 and TRU-65 red, TRU-66 grey (TRU-62 is amber in the blocked variant). Gate pass is green and fail red, checks pending yellow and pass green, and each stage header has its own colored underline. All of it reads in light and dark.",
+    "AC-8 test crates/app/tests/board.rs:every_card_fits_in_five_lines: 1 passed",
+    "AC-8 test crates/app/tests/board.rs:empty_stages_are_narrow_and_sub_tickets_fold_under_their_count: 1 passed",
+    "AC-8 test crates/core/tests/words.rs:priority_and_sub_ticket_progress_read_like_linear: 1 passed",
+    "AC-8 browser /mnt/project-files/sdlc-board/tru-48-verify-r4/fixture-light.png and fixture-subtickets-open-light.png: Intake (0), Verify (0), Adversarial review (0) and Blocked (0) are narrow columns showing only their name and count. The TRU-62 card has 5 lines: id with the Feature chip, High, Brad Booth and sdlc-board; title; 'Stuck · TRU-63 is stuck'; 'Plan round 1: pass' with 'PR #24 checks pending'; and '▶ 3/4 sub-tickets done'. Clicking the count opens TRU-63 · Verify with its Stuck line, Build round 1: pass and PR #21 checks fail.",
+    "AC-9 test crates/core/tests/words.rs:each_state_and_reason_is_worded_with_its_time: 1 passed",
+    "AC-9 test crates/app/tests/board.rs:each_card_shows_its_state_in_its_colors_in_both_themes: 1 passed",
+    "AC-9 browser /mnt/project-files/sdlc-board/tru-48-verify-r4/fixture-light.png: The web build's state lines read as the core words them, e.g. 'Working · quiet for 45 min', 'Needs you · approve the spec · moved 10 min ago' and 'Stuck · rollout web aborted'.",
+    "AC-9 inspection crates/app/src/lib.rs, crates/core/src/state.rs: The app takes its state lines, summary, Needs you heading and colors from board_core::{words, palette, state}. The fix is in core::state::counted only."
+  ]
+}
