@@ -145,8 +145,12 @@
   server). Last activity counts a PR's pushes (its head commit's date,
   read once per commit), not its update time. `/metrics` has
   `board_tickets{state}` and `board_tickets_turned_stuck_total{reason}`,
-  and a ticket is logged once as it turns Stuck. An ask on a ticket
-  already in Needs you isn't listed twice.
+  and a ticket is logged once as it turns Stuck; neither counts until
+  Linear and GitHub have both read once after a start, and a ticket with
+  open sub-tickets is counted through them. Quiet is measured up to the
+  activity sources' last good read, so a failing source doesn't turn
+  tickets Stuck. An ask on a ticket already in Needs you is carried in
+  that entry's `detail`. The chart takes `thresholds` in its values.
 
 ## Next
 

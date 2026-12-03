@@ -249,14 +249,16 @@ impl GitHub {
         let url = p["html_url"].as_str().unwrap_or_default().into();
         let updated_at = p["updated_at"].as_str().and_then(crate::time::unix);
         // A commit's date never changes, so it's read once per head.
+        // A merged PR's last move is its merge.
         let head_at = match before.and_then(|b| b.pr.head_at) {
             Some(t) => Some(t),
-            None if merged => None,
+            None if merged => p["merged_at"].as_str().and_then(crate::time::unix),
             None => match self.get(&format!("{base}/commits/{at}"), &[]).await {
                 Ok(c) => c.as_ref().and_then(|c| c["commit"]["committer"]["date"].as_str()).and_then(crate::time::unix),
                 Err(e) => {
+                    // The PR's update time stands in, so a failed read can't make it look idle.
                     failed("head commit", e, false);
-                    None
+                    updated_at
                 }
             },
         };

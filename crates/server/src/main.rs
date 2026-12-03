@@ -11,7 +11,7 @@ async fn main() -> anyhow::Result<()> {
     let config = Config::load(&path)?;
     // Without Access settings the board would be open to anyone who reaches
     // it, so that takes an explicit opt-out, for a local run only.
-    let state = sources::State::with_thresholds(config.thresholds()?);
+    let state = sources::State::with(config.thresholds()?, &["linear", "github"]);
     let access = match (config.access.clone(), std::env::var("BOARD_NO_ACCESS").is_ok_and(|v| v == "1")) {
         (Some(settings), _) => Some(Arc::new(Access::new(settings, state.clone())?)),
         (None, true) => {

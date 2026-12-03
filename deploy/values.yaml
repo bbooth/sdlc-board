@@ -19,6 +19,10 @@ repos:
     linearTeam: TRU
     linearProject: SDLC board
 
+# board.toml's [thresholds]: when a quiet ticket is Working or Stuck, e.g.
+# working: 30m, stuck: 2h, ci: 1h (the defaults when left out).
+thresholds: {}
+
 # Applied by hand (argocd/README.md): LINEAR_API_KEY, and the GitHub App's
 # GITHUB_APP_ID and GITHUB_APP_PRIVATE_KEY (or a public-only GITHUB_TOKEN).
 tokensSecret: sdlc-board-tokens

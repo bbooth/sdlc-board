@@ -8,6 +8,13 @@ data:
     [access]
     issuer = {{ required "access.issuer: the Access team URL" $access.issuer | quote }}
     aud = {{ required "access.aud: the Access application's AUD tag" $access.aud | quote }}
+    {{- with .Values.thresholds }}
+
+    [thresholds]
+    {{- range $k, $v := . }}
+    {{ $k }} = {{ $v | quote }}
+    {{- end }}
+    {{- end }}
     {{- range .Values.repos }}
 
     [[repos]]

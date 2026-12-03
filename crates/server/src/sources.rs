@@ -90,6 +90,8 @@ pub struct State {
     pub metrics: Metrics,
     started: Instant,
     thresholds: board_core::Thresholds,
+    /// The sources that must each have read once before Stuck is logged or counted.
+    expected: Vec<&'static str>,
     /// The tickets Stuck at the last snapshot, so each is logged once when it turns Stuck.
     stuck: Mutex<BTreeSet<String>>,
 }
@@ -111,8 +113,15 @@ impl State {
     }
 
     pub fn with_thresholds(thresholds: board_core::Thresholds) -> Arc<Self> {
+        Self::with(thresholds, &[])
+    }
+
+    /// Counts and logs states only once each of `expected` has read, so a
+    /// start where one source reads first doesn't call everything Stuck.
+    pub fn with(thresholds: board_core::Thresholds, expected: &[&'static str]) -> Arc<Self> {
         let (data, metrics, stuck) = (RwLock::default(), Metrics::default(), Mutex::default());
-        Arc::new(Self { data, metrics, started: Instant::now(), thresholds, stuck })
+        let expected = expected.to_vec();
+        Arc::new(Self { data, metrics, started: Instant::now(), thresholds, expected, stuck })
     }
 
     /// The board now, each ticket with its state. It also counts the states
@@ -122,13 +131,21 @@ impl State {
         // log the same ticket twice by storing in the other order.
         let mut was = self.stuck.lock().unwrap_or_else(|e| e.into_inner());
         let mut snap = self.board();
+        let read_at = |name: &str| snap.sources.iter().find(|s| s.name == name).and_then(|s| s.last_good);
+        let ready = self.expected.iter().all(|n| read_at(n).is_some());
+        // Quiet is measured up to when the activity sources last read, so a
+        // source that stops reading doesn't make every ticket look idle.
+        let as_of = ["linear", "github"].iter().filter_map(|n| read_at(n)).fold(snap.generated_at, i64::min);
         let owner: std::collections::HashMap<String, String> =
             snap.needs_you.iter().map(|n| (n.id.clone(), n.kind.clone())).collect();
         let owner = |id: &str| owner.get(id).map(String::as_str);
         let mut all = Vec::new();
         for t in snap.columns.iter_mut().flat_map(|c| c.tickets.iter_mut()) {
-            board_core::state::fill(t, &owner, snap.generated_at, &self.thresholds);
+            board_core::state::fill(t, &owner, as_of, &self.thresholds);
             collect(t, &mut all);
+        }
+        if !ready {
+            return snap;
         }
         let counts: Vec<(&str, usize)> =
             board_core::state::KINDS.iter().map(|k| (*k, all.iter().filter(|(_, s)| s.kind == *k).count())).collect();
@@ -222,9 +239,12 @@ pub async fn run<S: Source>(state: Arc<State>, source: S) {
     }
 }
 
-/// Each ticket's id and state, sub-tickets included.
+/// Each ticket's id and state, counting work once: a ticket with open
+/// sub-tickets takes its state from them, so only they are counted.
 fn collect(t: &board_api::Ticket, out: &mut Vec<(String, board_api::TicketState)>) {
-    out.extend(t.state.clone().map(|s| (t.id.clone(), s)));
+    if t.children.is_empty() {
+        out.extend(t.state.clone().map(|s| (t.id.clone(), s)));
+    }
     for c in &t.children {
         collect(c, out);
     }

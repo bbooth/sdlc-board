@@ -126,9 +126,13 @@ pub fn needs_you(issues: &[Issue], prs: &[PrInfo]) -> Vec<NeedsYou> {
     let green = in_review.filter(|p| p.pr.checks == Checks::Pass && !p.draft && !p.pr.merged);
     out.extend(green.map(|p| item("merge", &p.ticket, &p.pr.title, &p.pr.url)));
     out.extend(in_stage("Blocked").map(|i| item("blocked", &i.id, &i.title, &i.url)));
-    // A ticket already listed (blocked, say) is listed once.
-    let listed: Vec<String> = out.iter().map(|n| n.id.clone()).collect();
-    let asks = issues.iter().filter(|i| i.open && !listed.contains(&i.id)).filter_map(|i| Some((i, i.ask.clone()?)));
-    out.extend(asks.map(|(i, ask)| NeedsYou { detail: Some(ask), ..item("ask", &i.id, &i.title, &i.url) }));
+    // A ticket already listed (blocked, say) is listed once, carrying the ask.
+    for i in issues.iter().filter(|i| i.open) {
+        let Some(ask) = &i.ask else { continue };
+        match out.iter_mut().find(|n| n.id == i.id) {
+            Some(listed) => listed.detail = Some(ask.clone()),
+            None => out.push(NeedsYou { detail: Some(ask.clone()), ..item("ask", &i.id, &i.title, &i.url) }),
+        }
+    }
     out
 }

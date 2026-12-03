@@ -93,7 +93,8 @@ fn an_ask_shows_in_needs_you_until_the_label_comes_off() {
     let got: Vec<(&str, &str, Option<&str>)> =
         items.iter().map(|n| (n.kind.as_str(), n.id.as_str(), n.detail.as_deref())).collect();
     let ask = ("ask", "TRU-13", Some("try the APK on your phone"));
-    assert_eq!(got, [("approve", "TRU-8", None), ("blocked", "TRU-11", None), ask]);
+    // The blocked entry carries the ask's words rather than losing them.
+    assert_eq!(got, [("approve", "TRU-8", None), ("blocked", "TRU-11", Some("pick a fix")), ask]);
 }
 
 #[test]

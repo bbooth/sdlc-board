@@ -313,8 +313,8 @@ async fn each_open_prs_head_commit_time_is_read_once_per_commit() {
     let read = github.prs().await;
     assert_eq!(head(&read, 1), board_server::time::unix("2026-12-03T01:00:00Z"));
     assert_eq!(head(&read, 3), board_server::time::unix("2026-12-03T03:00:00Z"));
-    // A merged PR's head no longer moves the ticket.
-    assert_eq!(head(&read, 9), None);
+    // A merged PR's last move is its merge.
+    assert_eq!(head(&read, 9), board_server::time::unix("2026-11-24T00:00:00Z"));
     // When #1 is pushed again, its new head is read.
     mode.store(MOVED, Relaxed);
     let read = github.prs().await;

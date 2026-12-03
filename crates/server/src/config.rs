@@ -19,9 +19,10 @@ pub struct Config {
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ThresholdSettings {
-    pub working: Option<String>,
-    pub stuck: Option<String>,
-    pub ci: Option<String>,
+    // Any TOML value, so `stuck = 7200` is refused by name rather than by type.
+    pub working: Option<toml::Value>,
+    pub stuck: Option<toml::Value>,
+    pub ci: Option<toml::Value>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -49,10 +50,10 @@ impl Config {
     pub fn thresholds(&self) -> anyhow::Result<board_core::Thresholds> {
         let d = board_core::Thresholds::default();
         let t = &self.thresholds;
-        let read = |name: &str, v: &Option<String>, default: i64| match v {
+        let read = |name: &str, v: &Option<toml::Value>, default: i64| match v {
             None => Ok(default),
-            Some(v) => seconds(v).ok_or_else(|| {
-                anyhow::anyhow!("thresholds.{name} = {v:?} isn't a duration like \"30m\", \"2h\" or \"90s\"")
+            Some(v) => v.as_str().and_then(seconds).ok_or_else(|| {
+                anyhow::anyhow!("thresholds.{name} = {v} isn't a duration like \"30m\", \"2h\" or \"90s\"")
             }),
         };
         let th = board_core::Thresholds {

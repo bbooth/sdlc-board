@@ -112,6 +112,103 @@ async fn the_thresholds_in_the_settings_set_the_states() {
     assert!(err.contains("thresholds.stuck"), "{err}");
     let err = config("\n[thresholds]\nworking = \"3h\"\n").unwrap_err().to_string();
     assert!(err.contains("thresholds.working"), "{err}");
+    let err = config("\n[thresholds]\nci = 7200\n").unwrap_err().to_string();
+    assert!(err.contains("thresholds.ci"), "{err}");
     let err = config("\n[thresholds]\nstuk = \"3h\"\n").unwrap_err().to_string();
     assert!(err.contains("stuk"), "{err}");
+}
+
+// A fixed GitHub read: no PRs, but it read (or failed) when told.
+struct GitHubFails(bool);
+
+impl sources::Source for GitHubFails {
+    fn name(&self) -> &'static str {
+        "github"
+    }
+    async fn read(&self) -> anyhow::Result<sources::Read> {
+        if self.0 {
+            anyhow::bail!("rate limited")
+        }
+        Ok(sources::Read::default())
+    }
+}
+
+#[tokio::test]
+async fn nothing_is_counted_stuck_until_every_source_has_read() {
+    let state = sources::State::with(board_core::Thresholds::default(), &["linear", "github"]);
+    // Linear reads first after a start: TRU-3 looks quiet, but GitHub may yet show a push.
+    sources::refresh(&state, &Tickets(vec![("TRU-3", "Verify", 300)])).await;
+    let text = metrics(state.clone()).await;
+    assert!(!text.contains("board_tickets_turned_stuck_total{"), "{text}");
+    assert!(!text.contains("board_tickets{"), "{text}");
+    sources::refresh(&state, &GitHubFails(false)).await;
+    let text = metrics(state).await;
+    assert_eq!(value(&text, r#"board_tickets_turned_stuck_total{reason="no_activity"}"#), 1.0);
+    assert_eq!(value(&text, r#"board_tickets{state="stuck"}"#), 1.0);
+}
+
+// Linear's tickets as last read three hours ago: every read since failed,
+// so the source keeps them, and its last good read stays three hours old.
+struct StaleLinear;
+
+impl sources::Source for StaleLinear {
+    fn name(&self) -> &'static str {
+        "linear"
+    }
+    async fn read(&self) -> anyhow::Result<sources::Read> {
+        let then = sources::now() - 3 * 3600;
+        // Moved ten minutes before that read.
+        let issue = Issue {
+            id: "TRU-2".into(),
+            stage: Some("Build".into()),
+            open: true,
+            updated_at: Some(then - 600),
+            ..Issue::default()
+        };
+        Ok(sources::Read { issues: vec![issue], as_of: Some(then), ..sources::Read::default() })
+    }
+}
+
+#[tokio::test]
+async fn a_source_that_stops_reading_does_not_make_tickets_stuck() {
+    let state = sources::State::new();
+    sources::refresh(&state, &StaleLinear).await;
+    let snap = state.snapshot();
+    let t = snap.columns.iter().flat_map(|c| &c.tickets).next().unwrap();
+    // Quiet ten minutes as of Linear's last good read, not 3 h 10 min as of now.
+    assert_eq!(t.state.as_ref().unwrap().kind, "working");
+    let text = metrics(state).await;
+    assert!(!text.contains("board_tickets_turned_stuck_total{"), "{text}");
+}
+
+#[tokio::test]
+async fn an_epic_is_counted_through_its_sub_tickets_only() {
+    struct Epic;
+    impl sources::Source for Epic {
+        fn name(&self) -> &'static str {
+            "linear"
+        }
+        async fn read(&self) -> anyhow::Result<sources::Read> {
+            let now = sources::now();
+            let issue = |id: &str, parent: Option<&str>, quiet: i64| Issue {
+                id: id.into(),
+                stage: Some("Build".into()),
+                open: true,
+                parent: parent.map(String::from),
+                updated_at: Some(now - quiet * 60),
+                ..Issue::default()
+            };
+            let issues = vec![
+                issue("TRU-44", None, 600),
+                issue("TRU-47", Some("TRU-44"), 300),
+                issue("TRU-48", Some("TRU-44"), 400),
+            ];
+            Ok(sources::Read { issues, ..sources::Read::default() })
+        }
+    }
+    let state = sources::State::new();
+    sources::refresh(&state, &Epic).await;
+    let text = metrics(state).await;
+    assert_eq!(value(&text, r#"board_tickets{state="stuck"}"#), 2.0);
+    assert_eq!(value(&text, r#"board_tickets_turned_stuck_total{reason="no_activity"}"#), 2.0);
 }

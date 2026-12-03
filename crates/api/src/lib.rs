@@ -97,7 +97,8 @@ pub struct TicketState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub subject: Option<String>,
     /// Unix seconds the reason holds since: the last activity, the first
-    /// failure, the first pending run.
+    /// failure, the first pending run. `None` when that isn't known: no
+    /// activity on record, or a failed rollout (Argo gives no time).
     #[serde(default)]
     pub since: Option<i64>,
 }

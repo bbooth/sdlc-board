@@ -53,6 +53,8 @@ fn with_pr(checks: Checks, since: i64, head: i64) -> Ticket {
 fn a_failure_nobody_fixes_is_stuck_even_with_recent_activity() {
     assert_eq!(of(&with_pr(Checks::Fail, 61 * MIN, 70 * MIN)), pair("stuck", "ci_red"));
     assert_eq!(of(&with_pr(Checks::Pending, 61 * MIN, 70 * MIN)), pair("stuck", "checks_pending"));
+    // Pushed after it went red: a fix is on its way, so the hour starts again.
+    assert_eq!(of(&with_pr(Checks::Fail, 3 * 3600, 10 * MIN)), pair("working", "moved"));
     // Red for under an hour, or green, is still Working.
     assert_eq!(of(&with_pr(Checks::Fail, 59 * MIN, 70 * MIN)), pair("working", "moved"));
     assert_eq!(of(&with_pr(Checks::Pass, 5 * 3600, 5 * 3600)), pair("working", "moved"));
