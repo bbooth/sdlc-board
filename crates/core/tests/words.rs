@@ -31,7 +31,13 @@ fn sources_say_how_old_their_data_is_and_why_they_are_stale() {
 
 #[test]
 fn needs_you_lines_name_what_to_do() {
-    let item = |kind: &str| NeedsYou { kind: kind.into(), id: "TRU-1".into(), title: "T".into(), url: "u".into() };
+    let item = |kind: &str| NeedsYou {
+        kind: kind.into(),
+        id: "TRU-1".into(),
+        title: "T".into(),
+        url: "u".into(),
+        detail: None,
+    };
     let items: Vec<_> = ["approve", "merge", "blocked", "watch"].map(item).into();
     assert_eq!(words::needs_you_heading(&items), "Needs you (4)");
     let lines: Vec<_> = items.iter().map(words::needs_you).collect();
@@ -43,7 +49,9 @@ fn columns_gates_and_prs_read_as_on_the_board() {
     assert_eq!(words::column("Build", 3), "Build (3)");
     assert_eq!(words::gate(&Gate { stage: "Plan".into(), round: 1, pass: true, at: None }), "Plan round 1: pass");
     assert_eq!(words::gate(&Gate { stage: "Verify".into(), round: 2, pass: false, at: None }), "Verify round 2: fail");
-    let pr = |checks, merged| words::pr(&Pr { number: 4, title: "t".into(), url: "u".into(), checks, merged });
+    let pr = |checks, merged| {
+        words::pr(&Pr { number: 4, title: "t".into(), url: "u".into(), checks, merged, ..Default::default() })
+    };
     assert_eq!(pr(Checks::Pass, false), "PR #4 checks pass");
     assert_eq!(pr(Checks::Fail, false), "PR #4 checks fail");
     assert_eq!(pr(Checks::Pending, false), "PR #4 checks pending");
@@ -67,4 +75,16 @@ fn rollouts_show_their_step_and_whether_they_are_failing() {
     assert!(words::rollout_failing(&r("Aborted", None)));
     assert!(words::rollout_failing(&r("Degraded", None)));
     assert!(words::rollout_failing(&r("Progressing", Some("Failed"))));
+}
+
+#[test]
+fn an_agents_ask_says_what_it_needs() {
+    let ask = NeedsYou {
+        kind: "ask".into(),
+        id: "TRU-13".into(),
+        title: "Android app".into(),
+        url: "u".into(),
+        detail: Some("Try the APK on your phone".into()),
+    };
+    assert_eq!(words::needs_you(&ask), "Asked: TRU-13 Android app · Try the APK on your phone");
 }

@@ -129,7 +129,19 @@
   status and navigation bars, and the settings form of the keyboard. Its
   tests draw the egui render tests' snapshots (`crates/app/tests/fixtures/`).
 
+- TRU-45 (TRU-44's first task): the snapshot carries what each ticket's
+  state is worked out from: its last activity (newest Linear update or
+  comment, PR update, gate record), Type label, priority, assignee and
+  sub-tickets done of total (done ones included), and each PR's update
+  time and how long its checks have been in their state. A ticket with
+  the Linear label `Waiting on owner` shows in Needs you as an ask, with
+  the first line of the comment naming the label. `CONTEXT.md` holds the
+  board's words.
+
 ## Next
+
+- TRU-44: TRU-47 works out each ticket's state (Needs you, Working,
+  Stuck, Waiting); TRU-48 and TRU-49 draw it on desktop, web and Android.
 
 - TRU-13 (Android): its Outcome on the owner's phone.
 - TRU-32 (GitHub App setup): the owner's first run of `board-setup`
