@@ -1,0 +1,132 @@
+{
+  "schema": 1,
+  "stage": "build",
+  "ticket": "TRU-47",
+  "round": 2,
+  "result": "pass",
+  "recorded_at": "2026-12-03T06:14:25.977Z",
+  "inputs": {
+    "branch": "feat/tru-47-ticket-state",
+    "commit": "fadfb03"
+  },
+  "agent": {
+    "name": "check-build",
+    "kind": "deterministic"
+  },
+  "checks": [
+    {
+      "name": "branch",
+      "pass": true,
+      "detail": "feat/tru-47-ticket-state"
+    },
+    {
+      "name": "has_changes",
+      "pass": true,
+      "detail": "23 files changed"
+    },
+    {
+      "name": "tests_changed",
+      "pass": true,
+      "detail": "4 test files changed with 10 code files"
+    },
+    {
+      "name": "sql_has_store_test",
+      "pass": true,
+      "detail": "No SQL changed"
+    },
+    {
+      "name": "migrations_paired",
+      "pass": true,
+      "detail": "0 new migrations, each with its down"
+    },
+    {
+      "name": "status_updated",
+      "pass": true,
+      "detail": "docs/STATUS.md changed"
+    },
+    {
+      "name": "size",
+      "pass": true,
+      "detail": "569 lines changed, counting 379 test lines at half; size M allows 800"
+    },
+    {
+      "name": "committed",
+      "pass": true,
+      "detail": "Clean at fadfb03"
+    },
+    {
+      "name": "commands:cargo",
+      "pass": true,
+      "detail": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace"
+    },
+    {
+      "name": "commands:android",
+      "pass": true,
+      "detail": "cargo build -p board-ffi && ../gradlew test"
+    },
+    {
+      "name": "no_blocking_findings",
+      "pass": true,
+      "detail": "11 findings, none blocking and open"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "blocking",
+      "status": "fixed",
+      "summary": "crates/server/src/board.rs: an ask on a ticket already listed (Blocked) was dropped; the listed entry now carries it in detail (signals.rs an_ask_shows_in_needs_you_until_the_label_comes_off)."
+    },
+    {
+      "severity": "blocking",
+      "status": "fixed",
+      "summary": "crates/core/src/state.rs / sources.rs: a source that stops reading turned every agent-stage ticket Stuck; quiet is now measured up to the activity sources' last good read (states.rs a_source_that_stops_reading_does_not_make_tickets_stuck, which fails without the fix)."
+    },
+    {
+      "severity": "blocking",
+      "status": "fixed",
+      "summary": "crates/server/src/sources.rs: on start the first source to read was snapshotted alone and logged false Stuck; nothing is counted or logged until linear and github have each read (states.rs nothing_is_counted_stuck_until_every_source_has_read)."
+    },
+    {
+      "severity": "minor",
+      "status": "fixed",
+      "summary": "crates/server/src/github.rs: a merged PR had no head_at after a restart; its merge time is used (github.rs each_open_prs_head_commit_time_is_read_once_per_commit)."
+    },
+    {
+      "severity": "minor",
+      "status": "fixed",
+      "summary": "crates/core/src/state.rs: rollout_failed has since None; the API doc now says since is None when unknown (Argo gives no time)."
+    },
+    {
+      "severity": "minor",
+      "status": "fixed",
+      "summary": "crates/server/src/github.rs: a failed head commit read dropped pushes from last activity; it falls back to the PR's update time."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "crates/server/src/sources.rs: snapshots are serialized by the stuck mutex while the board is built; a latency risk only at the board's size, to watch in board_http_request_duration_seconds."
+    },
+    {
+      "severity": "minor",
+      "status": "fixed",
+      "summary": "deploy/: the chart now renders [thresholds] from values.thresholds (rendered with helm template: present when set, absent when not)."
+    },
+    {
+      "severity": "minor",
+      "status": "fixed",
+      "summary": "crates/server/src/config.rs: a numeric threshold now fails naming thresholds.<name> (states.rs the_thresholds_in_the_settings_set_the_states)."
+    },
+    {
+      "severity": "minor",
+      "status": "fixed",
+      "summary": "crates/server/src/sources.rs: epics were counted with their sub-tickets; only tickets without open sub-tickets are counted and logged (states.rs an_epic_is_counted_through_its_sub_tickets_only)."
+    },
+    {
+      "severity": "minor",
+      "status": "fixed",
+      "summary": "crates/core/tests/state.rs: added a red PR pushed after it went red, which stays Working."
+    }
+  ],
+  "decision": "Advance to Verify",
+  "evidence": []
+}
