@@ -14,7 +14,10 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,8 +42,8 @@ fun settingsFile(context: Context) = File(context.noBackupFilesDir, "settings.js
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Dark icons: the app is drawn light whatever the phone's own theme.
-        val bars = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        // The app follows the phone's light or dark theme, and so do the bars' icons.
+        val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         val file = settingsFile(this)
         setContent {
@@ -65,7 +68,7 @@ fun BoardApp(vm: BoardViewModel) {
             }
         }
     }
-    MaterialTheme {
+    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
         // Clear of the bars and any camera cutout; the settings form pads for the keyboard itself.
         Scaffold(Modifier.fillMaxSize(), contentWindowInsets = WindowInsets.safeDrawing.exclude(WindowInsets.ime)) { insets ->
             val inside = Modifier.padding(insets).consumeWindowInsets(insets)

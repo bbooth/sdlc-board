@@ -4,7 +4,8 @@
 //! `board_core::words`, so the phone says what the desktop and web say.
 
 use board_api::{Snapshot, Ticket};
-use board_core::{words, Reads};
+use board_core::palette::{self, Pair};
+use board_core::{state, words, Reads};
 use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
@@ -133,10 +134,57 @@ pub struct BoardView {
     pub refreshed: String,
     /// One line per source whose last read failed.
     pub stale: Vec<String>,
+    /// "2 need you · 3 working · 1 stuck · 4 waiting", each part in its
+    /// state's color; empty until the states can be shown.
+    pub summary: Vec<Painted>,
+    /// "States show once github has read", in place of the summary and the
+    /// cards' colors, or null.
+    pub unsettled: Option<String>,
     /// "Needs you (3)", or null when nothing does.
     pub needs_you_heading: Option<String>,
     pub needs_you: Vec<Link>,
+    /// "Stuck (2)", or null when nothing is.
+    pub stuck_heading: Option<String>,
+    /// "TRU-11 A title · CI red for 1 h, no push".
+    pub stuck: Vec<Link>,
     pub columns: Vec<ColumnView>,
+}
+
+/// A color for the light theme and one for the dark, from `board_core::palette`.
+#[derive(Debug, Clone, Copy, PartialEq, uniffi::Record)]
+pub struct Colors {
+    pub light: Rgb,
+    pub dark: Rgb,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, uniffi::Record)]
+pub struct Rgb {
+    pub r: u8,
+    pub g: u8,
+    pub b: u8,
+}
+
+impl From<Pair> for Colors {
+    fn from(p: Pair) -> Self {
+        let rgb = |c: palette::Rgb| Rgb { r: c.0, g: c.1, b: c.2 };
+        Colors { light: rgb(p.light), dark: rgb(p.dark) }
+    }
+}
+
+/// Words and the color to draw them in.
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct Painted {
+    pub text: String,
+    pub color: Colors,
+}
+
+/// A card's state: its line, its stripe and words' color, and its background.
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct CardState {
+    /// "Working · moved 4 min ago".
+    pub line: String,
+    pub ink: Colors,
+    pub tint: Colors,
 }
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
@@ -149,6 +197,9 @@ pub struct Link {
 pub struct ColumnView {
     /// "Build (3)".
     pub title: String,
+    /// Its header's color.
+    pub color: Colors,
+    /// No cards: drawn as a narrow column.
     pub cards: Vec<Card>,
 }
 
@@ -158,7 +209,18 @@ pub struct Card {
     pub title: String,
     pub url: String,
     pub repo: String,
+    /// "sdlc-board", for the card's first line.
+    pub repo_name: String,
+    /// Null before the states can be shown, or from a server without them.
+    pub state: Option<CardState>,
+    /// The Type chip: "Feature", "Bug" or "Chore" in its color.
+    pub type_label: Option<Painted>,
+    /// "High".
+    pub priority: Option<String>,
+    pub assignee: Option<String>,
     pub details: Details,
+    /// "3/4 sub-tickets done", which the sub-tickets fold under.
+    pub sub_tickets_line: Option<String>,
     /// Every sub-ticket under the card, depth first.
     pub sub_tickets: Vec<SubTicket>,
 }
@@ -173,6 +235,8 @@ pub struct SubTicket {
     pub stage: String,
     /// Its repo when it isn't its parent's (repos share a Linear team).
     pub repo: Option<String>,
+    /// "Stuck · CI red for 1 h, no push" in its state's color.
+    pub state: Option<Painted>,
     pub details: Details,
 }
 
@@ -180,8 +244,12 @@ pub struct SubTicket {
 pub struct Details {
     /// "Plan round 1: pass".
     pub gate: Option<String>,
+    /// Green for a pass, red for a fail.
+    pub gate_color: Option<Colors>,
     /// "PR #4 checks pending", linking to the PR.
     pub pr: Option<Link>,
+    /// Its checks' color, green once merged.
+    pub pr_color: Option<Colors>,
     pub rollouts: Vec<RolloutLine>,
 }
 
@@ -201,55 +269,94 @@ pub fn board_view_json(json: String, now: i64) -> Option<BoardView> {
 }
 
 /// The board as the app lays it out. `now` is the server's time in Unix seconds.
+/// The board as the app lays it out. `now` is the server's time in Unix
+/// seconds. States show as the egui app shows them: only once Linear and
+/// GitHub have read, and not at all from a server too old to send them.
 pub fn board_view(snap: &Snapshot, now: i64) -> BoardView {
     let needs_you = &snap.needs_you;
+    let shown = state::known(snap) && state::settled(snap);
+    let stuck = if shown { state::stuck(snap) } else { Vec::new() };
+    let summary =
+        words::summary_parts(snap).into_iter().map(|(k, text)| Painted { text, color: palette::state(k).ink.into() });
+    let v = Cards { now, shown };
     BoardView {
         refreshed: words::refreshed(&snap.sources, now),
         stale: snap.sources.iter().filter_map(|s| words::stale(s, now)).collect(),
+        summary: if shown { summary.collect() } else { Vec::new() },
+        unsettled: (state::known(snap) && !shown).then(|| words::unsettled(snap)),
         needs_you_heading: (!needs_you.is_empty()).then(|| words::needs_you_heading(needs_you)),
         needs_you: needs_you.iter().map(|n| Link { text: words::needs_you(n), url: n.url.clone() }).collect(),
+        stuck_heading: (!stuck.is_empty()).then(|| words::stuck_heading(stuck.len())),
+        stuck: stuck.iter().map(|t| Link { text: words::stuck_item(t, now), url: t.url.clone() }).collect(),
         columns: snap
             .columns
             .iter()
             .map(|c| ColumnView {
                 title: words::column(&c.stage, c.tickets.len()),
-                cards: c.tickets.iter().map(card).collect(),
+                color: palette::stage(&c.stage).into(),
+                cards: c.tickets.iter().map(|t| v.card(t)).collect(),
             })
             .collect(),
     }
 }
 
-fn card(t: &Ticket) -> Card {
-    let mut sub_tickets = vec![];
-    flatten(t, 0, &mut sub_tickets);
-    Card {
-        id: t.id.clone(),
-        title: t.title.clone(),
-        url: t.url.clone(),
-        repo: t.repo.clone(),
-        details: details(t),
-        sub_tickets,
-    }
+/// The server's time, and whether states are shown.
+struct Cards {
+    now: i64,
+    shown: bool,
 }
 
-fn flatten(parent: &Ticket, depth: u32, out: &mut Vec<SubTicket>) {
-    for c in &parent.children {
-        out.push(SubTicket {
-            depth,
-            id: c.id.clone(),
-            url: c.url.clone(),
-            stage: format!("· {}", c.stage),
-            repo: (c.repo != parent.repo).then(|| c.repo.clone()),
-            details: details(c),
-        });
-        flatten(c, depth + 1, out);
+impl Cards {
+    fn state(&self, t: &Ticket) -> Option<CardState> {
+        let kind = &t.state.as_ref().filter(|_| self.shown)?.kind;
+        let colors = palette::state(kind);
+        Some(CardState { line: words::state_line(t, self.now)?, ink: colors.ink.into(), tint: colors.tint.into() })
+    }
+
+    fn card(&self, t: &Ticket) -> Card {
+        let mut sub_tickets = vec![];
+        self.flatten(t, 0, &mut sub_tickets);
+        Card {
+            id: t.id.clone(),
+            title: t.title.clone(),
+            url: t.url.clone(),
+            repo: t.repo.clone(),
+            repo_name: words::repo_name(&t.repo).into(),
+            state: self.state(t),
+            type_label: t
+                .type_label
+                .as_ref()
+                .map(|l| Painted { text: l.clone(), color: palette::type_label(l).into() }),
+            priority: words::priority(t.priority).map(Into::into),
+            assignee: t.assignee.clone(),
+            details: details(t),
+            sub_tickets_line: words::sub_tickets(t),
+            sub_tickets,
+        }
+    }
+
+    fn flatten(&self, parent: &Ticket, depth: u32, out: &mut Vec<SubTicket>) {
+        for c in &parent.children {
+            out.push(SubTicket {
+                depth,
+                id: c.id.clone(),
+                url: c.url.clone(),
+                stage: format!("· {}", c.stage),
+                repo: (c.repo != parent.repo).then(|| c.repo.clone()),
+                state: self.state(c).map(|s| Painted { text: s.line, color: s.ink }),
+                details: details(c),
+            });
+            self.flatten(c, depth + 1, out);
+        }
     }
 }
 
 fn details(t: &Ticket) -> Details {
     Details {
         gate: t.gate.as_ref().map(words::gate),
+        gate_color: t.gate.as_ref().map(|g| palette::gate(g.pass).into()),
         pr: t.pr.as_ref().map(|p| Link { text: words::pr(p), url: p.url.clone() }),
+        pr_color: t.pr.as_ref().map(|p| palette::pr(p).into()),
         rollouts: t
             .rollouts
             .iter()

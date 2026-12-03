@@ -1100,6 +1100,33 @@ private class JavaLangRefCleanable(
 /**
  * @suppress
  */
+public object FfiConverterUByte: FfiConverter<UByte, Byte> {
+    override fun lift(value: Byte): UByte {
+        return value.toUByte()
+    }
+
+    fun lift(value: Int): UByte {
+        return value.toUByte()
+    }
+
+    override fun read(buf: ByteBuffer): UByte {
+        return lift(buf.get())
+    }
+
+    override fun lower(value: UByte): Byte {
+        return value.toByte()
+    }
+
+    override fun allocationSize(value: UByte) = 1UL
+
+    override fun write(value: UByte, buf: ByteBuffer) {
+        buf.put(value.toByte())
+    }
+}
+
+/**
+ * @suppress
+ */
 public object FfiConverterUInt: FfiConverter<UInt, Int> {
     override fun lift(value: Int): UInt {
         return value.toUInt()
@@ -1577,11 +1604,33 @@ data class BoardView (
     var `stale`: List<kotlin.String>
     , 
     /**
+     * "2 need you · 3 working · 1 stuck · 4 waiting", each part in its
+     * state's color; empty until the states can be shown.
+     */
+    var `summary`: List<Painted>
+    , 
+    /**
+     * "States show once github has read", in place of the summary and the
+     * cards' colors, or null.
+     */
+    var `unsettled`: kotlin.String?
+    , 
+    /**
      * "Needs you (3)", or null when nothing does.
      */
     var `needsYouHeading`: kotlin.String?
     , 
     var `needsYou`: List<Link>
+    , 
+    /**
+     * "Stuck (2)", or null when nothing is.
+     */
+    var `stuckHeading`: kotlin.String?
+    , 
+    /**
+     * "TRU-11 A title · CI red for 1 h, no push".
+     */
+    var `stuck`: List<Link>
     , 
     var `columns`: List<ColumnView>
     
@@ -1602,6 +1651,10 @@ public object FfiConverterTypeBoardView: FfiConverterRustBuffer<BoardView> {
         return BoardView(
             FfiConverterString.read(buf),
             FfiConverterSequenceString.read(buf),
+            FfiConverterSequenceTypePainted.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterSequenceTypeLink.read(buf),
             FfiConverterOptionalString.read(buf),
             FfiConverterSequenceTypeLink.read(buf),
             FfiConverterSequenceTypeColumnView.read(buf),
@@ -1611,16 +1664,24 @@ public object FfiConverterTypeBoardView: FfiConverterRustBuffer<BoardView> {
     override fun allocationSize(value: BoardView) = (
             FfiConverterString.allocationSize(value.`refreshed`) +
             FfiConverterSequenceString.allocationSize(value.`stale`) +
+            FfiConverterSequenceTypePainted.allocationSize(value.`summary`) +
+            FfiConverterOptionalString.allocationSize(value.`unsettled`) +
             FfiConverterOptionalString.allocationSize(value.`needsYouHeading`) +
             FfiConverterSequenceTypeLink.allocationSize(value.`needsYou`) +
+            FfiConverterOptionalString.allocationSize(value.`stuckHeading`) +
+            FfiConverterSequenceTypeLink.allocationSize(value.`stuck`) +
             FfiConverterSequenceTypeColumnView.allocationSize(value.`columns`)
     )
 
     override fun write(value: BoardView, buf: ByteBuffer) {
             FfiConverterString.write(value.`refreshed`, buf)
             FfiConverterSequenceString.write(value.`stale`, buf)
+            FfiConverterSequenceTypePainted.write(value.`summary`, buf)
+            FfiConverterOptionalString.write(value.`unsettled`, buf)
             FfiConverterOptionalString.write(value.`needsYouHeading`, buf)
             FfiConverterSequenceTypeLink.write(value.`needsYou`, buf)
+            FfiConverterOptionalString.write(value.`stuckHeading`, buf)
+            FfiConverterSequenceTypeLink.write(value.`stuck`, buf)
             FfiConverterSequenceTypeColumnView.write(value.`columns`, buf)
     }
 }
@@ -1636,7 +1697,34 @@ data class Card (
     , 
     var `repo`: kotlin.String
     , 
+    /**
+     * "sdlc-board", for the card's first line.
+     */
+    var `repoName`: kotlin.String
+    , 
+    /**
+     * Null before the states can be shown, or from a server without them.
+     */
+    var `state`: CardState?
+    , 
+    /**
+     * The Type chip: "Feature", "Bug" or "Chore" in its color.
+     */
+    var `typeLabel`: Painted?
+    , 
+    /**
+     * "High".
+     */
+    var `priority`: kotlin.String?
+    , 
+    var `assignee`: kotlin.String?
+    , 
     var `details`: Details
+    , 
+    /**
+     * "3/4 sub-tickets done", which the sub-tickets fold under.
+     */
+    var `subTicketsLine`: kotlin.String?
     , 
     /**
      * Every sub-ticket under the card, depth first.
@@ -1662,7 +1750,13 @@ public object FfiConverterTypeCard: FfiConverterRustBuffer<Card> {
             FfiConverterString.read(buf),
             FfiConverterString.read(buf),
             FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalTypeCardState.read(buf),
+            FfiConverterOptionalTypePainted.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
             FfiConverterTypeDetails.read(buf),
+            FfiConverterOptionalString.read(buf),
             FfiConverterSequenceTypeSubTicket.read(buf),
         )
     }
@@ -1672,7 +1766,13 @@ public object FfiConverterTypeCard: FfiConverterRustBuffer<Card> {
             FfiConverterString.allocationSize(value.`title`) +
             FfiConverterString.allocationSize(value.`url`) +
             FfiConverterString.allocationSize(value.`repo`) +
+            FfiConverterString.allocationSize(value.`repoName`) +
+            FfiConverterOptionalTypeCardState.allocationSize(value.`state`) +
+            FfiConverterOptionalTypePainted.allocationSize(value.`typeLabel`) +
+            FfiConverterOptionalString.allocationSize(value.`priority`) +
+            FfiConverterOptionalString.allocationSize(value.`assignee`) +
             FfiConverterTypeDetails.allocationSize(value.`details`) +
+            FfiConverterOptionalString.allocationSize(value.`subTicketsLine`) +
             FfiConverterSequenceTypeSubTicket.allocationSize(value.`subTickets`)
     )
 
@@ -1681,8 +1781,104 @@ public object FfiConverterTypeCard: FfiConverterRustBuffer<Card> {
             FfiConverterString.write(value.`title`, buf)
             FfiConverterString.write(value.`url`, buf)
             FfiConverterString.write(value.`repo`, buf)
+            FfiConverterString.write(value.`repoName`, buf)
+            FfiConverterOptionalTypeCardState.write(value.`state`, buf)
+            FfiConverterOptionalTypePainted.write(value.`typeLabel`, buf)
+            FfiConverterOptionalString.write(value.`priority`, buf)
+            FfiConverterOptionalString.write(value.`assignee`, buf)
             FfiConverterTypeDetails.write(value.`details`, buf)
+            FfiConverterOptionalString.write(value.`subTicketsLine`, buf)
             FfiConverterSequenceTypeSubTicket.write(value.`subTickets`, buf)
+    }
+}
+
+
+
+/**
+ * A card's state: its line, its stripe and words' color, and its background.
+ */
+data class CardState (
+    /**
+     * "Working · moved 4 min ago".
+     */
+    var `line`: kotlin.String
+    , 
+    var `ink`: Colors
+    , 
+    var `tint`: Colors
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCardState: FfiConverterRustBuffer<CardState> {
+    override fun read(buf: ByteBuffer): CardState {
+        return CardState(
+            FfiConverterString.read(buf),
+            FfiConverterTypeColors.read(buf),
+            FfiConverterTypeColors.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: CardState) = (
+            FfiConverterString.allocationSize(value.`line`) +
+            FfiConverterTypeColors.allocationSize(value.`ink`) +
+            FfiConverterTypeColors.allocationSize(value.`tint`)
+    )
+
+    override fun write(value: CardState, buf: ByteBuffer) {
+            FfiConverterString.write(value.`line`, buf)
+            FfiConverterTypeColors.write(value.`ink`, buf)
+            FfiConverterTypeColors.write(value.`tint`, buf)
+    }
+}
+
+
+
+/**
+ * A color for the light theme and one for the dark, from `board_core::palette`.
+ */
+data class Colors (
+    var `light`: Rgb
+    , 
+    var `dark`: Rgb
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeColors: FfiConverterRustBuffer<Colors> {
+    override fun read(buf: ByteBuffer): Colors {
+        return Colors(
+            FfiConverterTypeRgb.read(buf),
+            FfiConverterTypeRgb.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: Colors) = (
+            FfiConverterTypeRgb.allocationSize(value.`light`) +
+            FfiConverterTypeRgb.allocationSize(value.`dark`)
+    )
+
+    override fun write(value: Colors, buf: ByteBuffer) {
+            FfiConverterTypeRgb.write(value.`light`, buf)
+            FfiConverterTypeRgb.write(value.`dark`, buf)
     }
 }
 
@@ -1694,6 +1890,14 @@ data class ColumnView (
      */
     var `title`: kotlin.String
     , 
+    /**
+     * Its header's color.
+     */
+    var `color`: Colors
+    , 
+    /**
+     * No cards: drawn as a narrow column.
+     */
     var `cards`: List<Card>
     
 ){
@@ -1712,17 +1916,20 @@ public object FfiConverterTypeColumnView: FfiConverterRustBuffer<ColumnView> {
     override fun read(buf: ByteBuffer): ColumnView {
         return ColumnView(
             FfiConverterString.read(buf),
+            FfiConverterTypeColors.read(buf),
             FfiConverterSequenceTypeCard.read(buf),
         )
     }
 
     override fun allocationSize(value: ColumnView) = (
             FfiConverterString.allocationSize(value.`title`) +
+            FfiConverterTypeColors.allocationSize(value.`color`) +
             FfiConverterSequenceTypeCard.allocationSize(value.`cards`)
     )
 
     override fun write(value: ColumnView, buf: ByteBuffer) {
             FfiConverterString.write(value.`title`, buf)
+            FfiConverterTypeColors.write(value.`color`, buf)
             FfiConverterSequenceTypeCard.write(value.`cards`, buf)
     }
 }
@@ -1736,9 +1943,19 @@ data class Details (
     var `gate`: kotlin.String?
     , 
     /**
+     * Green for a pass, red for a fail.
+     */
+    var `gateColor`: Colors?
+    , 
+    /**
      * "PR #4 checks pending", linking to the PR.
      */
     var `pr`: Link?
+    , 
+    /**
+     * Its checks' color, green once merged.
+     */
+    var `prColor`: Colors?
     , 
     var `rollouts`: List<RolloutLine>
     
@@ -1758,20 +1975,26 @@ public object FfiConverterTypeDetails: FfiConverterRustBuffer<Details> {
     override fun read(buf: ByteBuffer): Details {
         return Details(
             FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalTypeColors.read(buf),
             FfiConverterOptionalTypeLink.read(buf),
+            FfiConverterOptionalTypeColors.read(buf),
             FfiConverterSequenceTypeRolloutLine.read(buf),
         )
     }
 
     override fun allocationSize(value: Details) = (
             FfiConverterOptionalString.allocationSize(value.`gate`) +
+            FfiConverterOptionalTypeColors.allocationSize(value.`gateColor`) +
             FfiConverterOptionalTypeLink.allocationSize(value.`pr`) +
+            FfiConverterOptionalTypeColors.allocationSize(value.`prColor`) +
             FfiConverterSequenceTypeRolloutLine.allocationSize(value.`rollouts`)
     )
 
     override fun write(value: Details, buf: ByteBuffer) {
             FfiConverterOptionalString.write(value.`gate`, buf)
+            FfiConverterOptionalTypeColors.write(value.`gateColor`, buf)
             FfiConverterOptionalTypeLink.write(value.`pr`, buf)
+            FfiConverterOptionalTypeColors.write(value.`prColor`, buf)
             FfiConverterSequenceTypeRolloutLine.write(value.`rollouts`, buf)
     }
 }
@@ -1811,6 +2034,90 @@ public object FfiConverterTypeLink: FfiConverterRustBuffer<Link> {
     override fun write(value: Link, buf: ByteBuffer) {
             FfiConverterString.write(value.`text`, buf)
             FfiConverterString.write(value.`url`, buf)
+    }
+}
+
+
+
+/**
+ * Words and the color to draw them in.
+ */
+data class Painted (
+    var `text`: kotlin.String
+    , 
+    var `color`: Colors
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePainted: FfiConverterRustBuffer<Painted> {
+    override fun read(buf: ByteBuffer): Painted {
+        return Painted(
+            FfiConverterString.read(buf),
+            FfiConverterTypeColors.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: Painted) = (
+            FfiConverterString.allocationSize(value.`text`) +
+            FfiConverterTypeColors.allocationSize(value.`color`)
+    )
+
+    override fun write(value: Painted, buf: ByteBuffer) {
+            FfiConverterString.write(value.`text`, buf)
+            FfiConverterTypeColors.write(value.`color`, buf)
+    }
+}
+
+
+
+data class Rgb (
+    var `r`: kotlin.UByte
+    , 
+    var `g`: kotlin.UByte
+    , 
+    var `b`: kotlin.UByte
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeRgb: FfiConverterRustBuffer<Rgb> {
+    override fun read(buf: ByteBuffer): Rgb {
+        return Rgb(
+            FfiConverterUByte.read(buf),
+            FfiConverterUByte.read(buf),
+            FfiConverterUByte.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: Rgb) = (
+            FfiConverterUByte.allocationSize(value.`r`) +
+            FfiConverterUByte.allocationSize(value.`g`) +
+            FfiConverterUByte.allocationSize(value.`b`)
+    )
+
+    override fun write(value: Rgb, buf: ByteBuffer) {
+            FfiConverterUByte.write(value.`r`, buf)
+            FfiConverterUByte.write(value.`g`, buf)
+            FfiConverterUByte.write(value.`b`, buf)
     }
 }
 
@@ -1927,6 +2234,11 @@ data class SubTicket (
      */
     var `repo`: kotlin.String?
     , 
+    /**
+     * "Stuck · CI red for 1 h, no push" in its state's color.
+     */
+    var `state`: Painted?
+    , 
     var `details`: Details
     
 ){
@@ -1949,6 +2261,7 @@ public object FfiConverterTypeSubTicket: FfiConverterRustBuffer<SubTicket> {
             FfiConverterString.read(buf),
             FfiConverterString.read(buf),
             FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalTypePainted.read(buf),
             FfiConverterTypeDetails.read(buf),
         )
     }
@@ -1959,6 +2272,7 @@ public object FfiConverterTypeSubTicket: FfiConverterRustBuffer<SubTicket> {
             FfiConverterString.allocationSize(value.`url`) +
             FfiConverterString.allocationSize(value.`stage`) +
             FfiConverterOptionalString.allocationSize(value.`repo`) +
+            FfiConverterOptionalTypePainted.allocationSize(value.`state`) +
             FfiConverterTypeDetails.allocationSize(value.`details`)
     )
 
@@ -1968,6 +2282,7 @@ public object FfiConverterTypeSubTicket: FfiConverterRustBuffer<SubTicket> {
             FfiConverterString.write(value.`url`, buf)
             FfiConverterString.write(value.`stage`, buf)
             FfiConverterOptionalString.write(value.`repo`, buf)
+            FfiConverterOptionalTypePainted.write(value.`state`, buf)
             FfiConverterTypeDetails.write(value.`details`, buf)
     }
 }
@@ -2110,6 +2425,70 @@ public object FfiConverterOptionalTypeBoardView: FfiConverterRustBuffer<BoardVie
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeCardState: FfiConverterRustBuffer<CardState?> {
+    override fun read(buf: ByteBuffer): CardState? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeCardState.read(buf)
+    }
+
+    override fun allocationSize(value: CardState?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeCardState.allocationSize(value)
+        }
+    }
+
+    override fun write(value: CardState?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeCardState.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeColors: FfiConverterRustBuffer<Colors?> {
+    override fun read(buf: ByteBuffer): Colors? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeColors.read(buf)
+    }
+
+    override fun allocationSize(value: Colors?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeColors.allocationSize(value)
+        }
+    }
+
+    override fun write(value: Colors?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeColors.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeLink: FfiConverterRustBuffer<Link?> {
     override fun read(buf: ByteBuffer): Link? {
         if (buf.get().toInt() == 0) {
@@ -2132,6 +2511,38 @@ public object FfiConverterOptionalTypeLink: FfiConverterRustBuffer<Link?> {
         } else {
             buf.put(1)
             FfiConverterTypeLink.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypePainted: FfiConverterRustBuffer<Painted?> {
+    override fun read(buf: ByteBuffer): Painted? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypePainted.read(buf)
+    }
+
+    override fun allocationSize(value: Painted?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypePainted.allocationSize(value)
+        }
+    }
+
+    override fun write(value: Painted?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypePainted.write(value, buf)
         }
     }
 }
@@ -2276,6 +2687,34 @@ public object FfiConverterSequenceTypeLink: FfiConverterRustBuffer<List<Link>> {
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeLink.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypePainted: FfiConverterRustBuffer<List<Painted>> {
+    override fun read(buf: ByteBuffer): List<Painted> {
+        val len = buf.getInt()
+        return List<Painted>(len) {
+            FfiConverterTypePainted.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<Painted>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypePainted.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<Painted>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypePainted.write(it, buf)
         }
     }
 }

@@ -4,7 +4,16 @@ import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
+import com.trulinc.board.StripeColor
+import com.trulinc.board.TintColor
+import org.robolectric.annotation.Config
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -54,6 +63,9 @@ class BoardScreenTest {
     @Test
     fun subTicketsAreDrawnUnderTheirTicketWithTheirStages() {
         show("sub_tickets", 1000)
+        // Folded under their count until opened (TRU-44 AC-8).
+        compose.onNodeWithText("TRU-9").assertDoesNotExist()
+        compose.onNodeWithText("1 open sub-ticket").performSemanticsAction(SemanticsActions.OnClick)
         for (text in listOf("Spec (0)", "Build (1)", "TRU-8", "One board", "TRU-9", "· Verify", "TRU-10", "· Plan")) {
             compose.onNodeWithText(text).assertExists()
         }
@@ -66,6 +78,7 @@ class BoardScreenTest {
     @Test
     fun needsYouIsListedFirstAndCardsShowTheirGateAndPr() {
         show("needs_you", 1000)
+        compose.onNodeWithText("2 open sub-tickets").performSemanticsAction(SemanticsActions.OnClick)
         val column = top("Build (1)")
         for (text in listOf("Approve the spec: TRU-20 A spec", "Merge: TRU-6 TRU-6: fields", "Blocked: TRU-11 Stuck", "watch: TRU-30 Later")) {
             assertTrue("$text is not above the columns", top(text) < column)
@@ -79,7 +92,8 @@ class BoardScreenTest {
         assertTrue(top(stale) < column)
         compose.onAllNodesWithText("linear is stale", substring = true).assertCountEquals(0)
         compose.onNodeWithText("Last refreshed: linear 0 s ago, github 10 min ago").assertExists()
-        compose.onNodeWithText("bbooth/sdlc-board").assertExists()
+        // The card names its repo without the owner; a sub-ticket elsewhere names it in full.
+        compose.onNodeWithText("sdlc-board").assertExists()
         compose.onNodeWithText("bbooth/booking").assertExists()
 
         compose.onNodeWithText("Merge: TRU-6 TRU-6: fields").performClick()
@@ -104,5 +118,94 @@ class BoardScreenTest {
         assertEquals(0f, columns.scrolled())
         columns.performTouchInput { swipeLeft() }
         assertTrue(columns.scrolled() > 0f)
+    }
+
+    private fun layout(text: String): TextLayoutResult {
+        val results = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithText(text, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+        return results.first()
+    }
+
+    private fun color(text: String): Color = layout(text).layoutInput.style.color
+
+    /** The color of [part] within the text [line]. */
+    private fun spanColor(line: String, part: String): Color {
+        val text = layout(line).layoutInput.text
+        return text.spanStyles.first { text.text.substring(it.start, it.end) == part }.item.color
+    }
+
+    private fun card(id: String) = compose.onNodeWithTag("card $id", useUnmergedTree = true).fetchSemanticsNode().config
+
+    /** How many lines of text the card takes, counting text side by side as one. */
+    private fun lines(id: String): Int {
+        val texts = compose.onAllNodes(hasAnyAncestor(hasTestTag("card $id")) and hasText("", substring = true), useUnmergedTree = true)
+        var lines = 0
+        var last = Float.NEGATIVE_INFINITY
+        for (y in texts.fetchSemanticsNodes().map { it.boundsInRoot.center.y }.sorted()) {
+            if (y - last > 6f) lines++
+            last = y
+        }
+        return lines
+    }
+
+    private fun light(light: Long, dark: Long, isDark: Boolean) = Color(if (isDark) dark else light)
+
+    // TRU-44 AC-6, AC-7 and AC-9 on Android: the fixture egui draws, in the
+    // core's words and the palette's colors, in the phone's theme.
+    private fun eachStateIsDrawnInItsColors(dark: Boolean) {
+        show("states", 10000)
+        val summary = "2 need you · 2 working · 3 stuck · 1 waiting"
+        assertTrue(top(summary) < top("Needs you (2)"))
+        assertTrue(top("Needs you (2)") < top("Stuck (3)"))
+        assertTrue(top("Stuck (3)") < top("Build (1)"))
+        compose.onNodeWithText("TRU-63 Draw the states · CI red for 1 h, no push").assertExists()
+        assertEquals(light(0xFFB45309, 0xFFFBBF24, dark), spanColor(summary, "2 need you"))
+        assertEquals(light(0xFFB91C1C, 0xFFF87171, dark), spanColor(summary, "3 stuck"))
+        val states = mapOf(
+            "TRU-60" to Triple("Working · moved 4 min ago", light(0xFF1D4ED8, 0xFF60A5FA, dark), light(0xFFDBEAFE, 0xFF172554, dark)),
+            "TRU-61" to Triple("Needs you · approve the spec · moved 10 min ago", light(0xFFB45309, 0xFFFBBF24, dark), light(0xFFFEF3C7, 0xFF3A2A0C, dark)),
+            "TRU-67" to Triple("Stuck · no activity for 3 h", light(0xFFB91C1C, 0xFFF87171, dark), light(0xFFFEE2E2, 0xFF450A0A, dark)),
+            "TRU-66" to Triple("Waiting · in Outcome · moved 3 h ago", light(0xFF4B5563, 0xFF9CA3AF, dark), light(0xFFF3F4F6, 0xFF262A31, dark)),
+        )
+        for ((id, s) in states) {
+            val (line, ink, tint) = s
+            assertEquals(id, ink, color(line))
+            assertEquals(id, ink, card(id)[StripeColor])
+            assertEquals(id, tint, card(id)[TintColor])
+        }
+        assertEquals(light(0xFF15803D, 0xFF4ADE80, dark), color("Plan round 1: pass"))
+        assertEquals(light(0xFFB91C1C, 0xFFF87171, dark), color("Adversarial review round 1: fail"))
+        assertEquals(light(0xFFA16207, 0xFFFACC15, dark), color("PR #22 checks pending"))
+        assertEquals(light(0xFF15803D, 0xFF4ADE80, dark), color("PR #23 checks pass"))
+        assertEquals(light(0xFF7C3AED, 0xFFC4B5FD, dark), color("Feature"))
+        assertEquals(light(0xFF475569, 0xFFCBD5E1, dark), color("Intake (0)"))
+        assertEquals(light(0xFF1D4ED8, 0xFF93C5FD, dark), color("Build (1)"))
+    }
+
+    @Test
+    fun eachStateIsDrawnInItsColorsInTheLightTheme() = eachStateIsDrawnInItsColors(dark = false)
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun eachStateIsDrawnInItsColorsInTheDarkTheme() = eachStateIsDrawnInItsColors(dark = true)
+
+    // TRU-44 AC-8 on Android: an empty stage is narrow, every card fits in five
+    // lines, and sub-tickets fold under their count until tapped.
+    @Test
+    fun cardsAreDenseAndSubTicketsFold() {
+        show("states", 10000)
+        assertTrue(compose.onNodeWithTag("column Intake (0)").getUnclippedBoundsInRoot().width < 100.dp)
+        assertTrue(compose.onNodeWithTag("column Spec (1)").getUnclippedBoundsInRoot().width >= 280.dp)
+        for (id in listOf("TRU-60", "TRU-61", "TRU-62", "TRU-64", "TRU-65", "TRU-66", "TRU-67", "TRU-68")) {
+            assertTrue("$id takes ${lines(id)} lines", lines(id) <= 5)
+        }
+        // The epic carries Type, priority, assignee, repo, state, gate, PR and its sub-tickets' count.
+        assertEquals(5, lines("TRU-62"))
+        for (text in listOf("Feature", "High", "Bug", "Urgent", "Chore", "Medium")) compose.onNodeWithText(text).assertExists()
+        compose.onAllNodesWithText("Brad Booth").assertCountEquals(2)
+        compose.onNodeWithText("Stuck · CI red for 1 h, no push").assertDoesNotExist()
+        compose.onNodeWithText("3/4 sub-tickets done").performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithText("Stuck · CI red for 1 h, no push").assertExists()
+        compose.onNodeWithText("PR #21 checks fail").assertExists()
     }
 }
