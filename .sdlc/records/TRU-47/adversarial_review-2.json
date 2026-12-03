@@ -1,0 +1,93 @@
+{
+  "schema": 1,
+  "stage": "adversarial_review",
+  "ticket": "TRU-47",
+  "round": 2,
+  "result": "pass",
+  "recorded_at": "2026-12-03T06:44:48.577Z",
+  "inputs": {
+    "branch": "feat/tru-47-ticket-state",
+    "commit": "4764124",
+    "verify_record": ".sdlc/records/TRU-47/verify-3.json"
+  },
+  "agent": {
+    "name": "check-review",
+    "kind": "deterministic"
+  },
+  "checks": [
+    {
+      "name": "verify_passed",
+      "pass": true,
+      "detail": ".sdlc/records/TRU-47/verify-3.json says pass at 1d34e2c"
+    },
+    {
+      "name": "same_code",
+      "pass": true,
+      "detail": "Only records changed since 1d34e2c"
+    },
+    {
+      "name": "committed",
+      "pass": true,
+      "detail": "Clean at 4764124"
+    },
+    {
+      "name": "reviewed_commit",
+      "pass": true,
+      "detail": "The reviewers read 4764124"
+    },
+    {
+      "name": "scopes_covered",
+      "pass": true,
+      "detail": "Reviewed for security, api, operability"
+    },
+    {
+      "name": "findings_located",
+      "pass": true,
+      "detail": "5 findings, each at a file and line"
+    },
+    {
+      "name": "blocking_judged",
+      "pass": true,
+      "detail": "0 blocking findings, each judged"
+    },
+    {
+      "name": "no_blocking_findings",
+      "pass": true,
+      "detail": "0 blocking findings refuted, 5 minor carried to the PR"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "summary": "/home/user/sdlc-board/crates/server/src/github.rs:253: if the head-commit read fails, `head_at` is set to the PR's `updated_at` and then reused for that head on every later read, because `before` matches on the PR number and the same head (line 219). So `/v1/snapshot` keeps serving a `Pr.head_at` that is not the commit's date, even though the API documents it as 'Unix seconds of its head commit'. It stays that way until the next push. Because `updated_at` is at least as new as the commit, both `last_activity` and the `ci_red` clock (state.rs:63, `checks_since.max(head_at)`) can start later than they should, and AC-4's 'CI red for 1 h, no push' then fires late for that PR. Fix: don't carry the fallback forward (leave it `None` so the next read tries again), or mark it as a fallback.",
+      "status": "open",
+      "scope": "api"
+    },
+    {
+      "severity": "minor",
+      "summary": "crates/server/src/sources.rs:139: `ready` holds back only the metrics and the Stuck log until Linear and GitHub have each read once. The states in the snapshot are still filled in and served before that. After any pod restart (Recreate, and every settings change restarts the pod), Linear usually reads first. Until GitHub's first read finishes, an agent ticket whose Linear issue last moved 3 h ago but whose PR was pushed 10 min ago shows in /v1/snapshot as stuck/no_activity. The server knows these states are premature (it skips logging them) but gives clients no marker for that.",
+      "status": "open",
+      "scope": "operability"
+    },
+    {
+      "severity": "minor",
+      "summary": "crates/server/src/sources.rs:143: if GitHub never completes a read (bad app key, or an unauthenticated 45 req/h budget used up before the first full read), `ready` stays false indefinitely. board_tickets is then never exported and no ticket is ever logged as Stuck, and nothing is logged to say states are being withheld. An alert on board_tickets{state=\"stuck\"} sees no series at all rather than 0. Only board_source_age_seconds hints at the cause.",
+      "status": "open",
+      "scope": "operability"
+    },
+    {
+      "severity": "minor",
+      "summary": "crates/server/src/sources.rs:96: the set of tickets already Stuck lives only in process memory. Every restart (Recreate on each settings change or image roll) logs 'ticket is stuck' again for every ticket that is already Stuck. Anyone alerting on that log line is notified again about tickets that did not just become Stuck. AC-10 says a Stuck ticket is logged once, when it becomes Stuck.",
+      "status": "open",
+      "scope": "operability"
+    },
+    {
+      "severity": "minor",
+      "summary": "crates/server/src/github.rs:253: when the head-commit read fails, head_at falls back to the PR's updated_at. That fallback is then reused from `before` on every later read of the same head and is never retried. So one transient error freezes head_at at the PR's update time instead of the push time until the next push. If a comment came after the push, the ci_red and last_activity clocks start later than they should and Stuck is reported late. Only the 'head commit' warning at that one read shows it happened.",
+      "status": "open",
+      "scope": "operability"
+    }
+  ],
+  "decision": "Open the PR and advance to PR review",
+  "evidence": []
+}
