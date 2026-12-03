@@ -1,0 +1,93 @@
+{
+  "schema": 1,
+  "stage": "adversarial_review",
+  "ticket": "TRU-49",
+  "round": 1,
+  "result": "pass",
+  "recorded_at": "2026-12-03T23:59:03.716Z",
+  "inputs": {
+    "branch": "feat/tru-49-android-states",
+    "commit": "7da0ee5",
+    "verify_record": ".sdlc/records/TRU-49/verify-1.json"
+  },
+  "agent": {
+    "name": "check-review",
+    "kind": "deterministic"
+  },
+  "checks": [
+    {
+      "name": "verify_passed",
+      "pass": true,
+      "detail": ".sdlc/records/TRU-49/verify-1.json says pass at 994204b"
+    },
+    {
+      "name": "same_code",
+      "pass": true,
+      "detail": "Only records changed since 994204b"
+    },
+    {
+      "name": "committed",
+      "pass": true,
+      "detail": "Clean at 7da0ee5"
+    },
+    {
+      "name": "reviewed_commit",
+      "pass": true,
+      "detail": "The reviewers read 7da0ee5"
+    },
+    {
+      "name": "scopes_covered",
+      "pass": true,
+      "detail": "Reviewed for security, android"
+    },
+    {
+      "name": "findings_located",
+      "pass": true,
+      "detail": "5 findings, each at a file and line"
+    },
+    {
+      "name": "blocking_judged",
+      "pass": true,
+      "detail": "0 blocking findings, each judged"
+    },
+    {
+      "name": "no_blocking_findings",
+      "pass": true,
+      "detail": "0 blocking findings refuted, 5 minor carried to the PR"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "summary": "android/app/src/main/kotlin/com/trulinc/board/BoardScreen.kt:221: a failing rollout line is drawn in MaterialTheme.colorScheme.error (M3 #B3261E light, #F2B8B5 dark), but egui draws it in palette::state(\"stuck\").ink (crates/app/src/lib.rs:226: #B91C1C / #F87171). So the same snapshot shows a different red on the phone than on desktop and web, which goes against AC-9 (\"every client ... colors the same thing\"). RolloutLine has only a `failing` flag and no color from the core, and no test compares the two.",
+      "status": "open",
+      "scope": "android"
+    },
+    {
+      "severity": "minor",
+      "summary": "android/app/src/main/kotlin/com/trulinc/board/BoardScreen.kt:138: rememberSaveable(card.id) sits inside a plain column.cards.forEach with no key(card.id), so its slot is tied to the card's position, not the card. When a refresh adds a card above an opened one, or moves the opened card, the id at that slot changes and the state resets. The owner's opened sub-tickets fold shut on an ordinary refresh. Wrapping each TicketCard in key(card.id) would keep them open.",
+      "status": "open",
+      "scope": "android"
+    },
+    {
+      "severity": "minor",
+      "summary": "android/app/src/main/kotlin/com/trulinc/board/BoardScreen.kt:105: the empty-stage column is fixed at 72.dp, but its title uses titleMedium (16sp, and larger with the phone's font scale), which is bigger than egui's label at the same 72 px width. \"Adversarial review (0)\" or \"Ready for approval (0)\" wraps onto three or four lines, and \"Adversarial\" itself is wider than 72dp at 16sp, so it breaks mid-word. The narrow-column test only checks the width of \"Intake (0)\".",
+      "status": "open",
+      "scope": "android"
+    },
+    {
+      "severity": "minor",
+      "summary": "android/app/src/main/AndroidManifest.xml:11: the app now follows the dark theme (MainActivity.kt:45 and :71), but the window theme is still @android:style/Theme.Material.Light.NoActionBar. On a phone in dark mode the starting window and the Android 12+ splash flash white before Compose draws the dark Scaffold. Anything the Scaffold doesn't cover also shows that white window background.",
+      "status": "open",
+      "scope": "android"
+    },
+    {
+      "severity": "minor",
+      "summary": "android/app/src/test/kotlin/BoardScreenTest.kt:146: lines() counts one line per text node's vertical center and drops nodes that reach past the card's bounds. So it can't see a Text that wraps inside its own node, such as the sub-tickets line at BoardScreen.kt:167, which has no maxLines. It also drops, rather than fails on, text that overflows the card. And the states fixture has no rollouts, although rollouts add lines between gate/PR and the sub-tickets line. The assertion that every card fits in five lines is weaker than it reads.",
+      "status": "open",
+      "scope": "android"
+    }
+  ],
+  "decision": "Open the PR and advance to PR review",
+  "evidence": []
+}
