@@ -24,6 +24,8 @@ pub struct Issue {
     pub children_total: u32,
     /// What it asks the owner for, while it has the `Waiting on owner` label.
     pub ask: Option<String>,
+    /// Unix seconds this was read; older than the read when a failed read kept it.
+    pub read_at: Option<i64>,
 }
 
 /// Places each open ticket once: a sub-ticket under its parent when the
@@ -83,6 +85,7 @@ fn nest(issue: &Issue, children: &HashMap<&str, Vec<&Issue>>, prs: &[PrInfo], ro
         children_total: issue.children_total,
         ask: issue.ask.clone(),
         state: None,
+        read_at: [issue.read_at, pr.map(|p| p.read_at)].into_iter().flatten().min(),
     }
 }
 

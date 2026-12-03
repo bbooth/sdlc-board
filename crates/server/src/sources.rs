@@ -116,6 +116,11 @@ impl State {
         Self::with(thresholds, &[])
     }
 
+    /// The state for a server run with these settings, waiting on Linear and GitHub.
+    pub fn from_config(config: &crate::config::Config) -> anyhow::Result<Arc<Self>> {
+        Ok(Self::with(config.thresholds()?, &["linear", "github"]))
+    }
+
     /// Counts and logs states only once each of `expected` has read, so a
     /// start where one source reads first doesn't call everything Stuck.
     pub fn with(thresholds: board_core::Thresholds, expected: &[&'static str]) -> Arc<Self> {
@@ -133,15 +138,12 @@ impl State {
         let mut snap = self.board();
         let read_at = |name: &str| snap.sources.iter().find(|s| s.name == name).and_then(|s| s.last_good);
         let ready = self.expected.iter().all(|n| read_at(n).is_some());
-        // Quiet is measured up to when the activity sources last read, so a
-        // source that stops reading doesn't make every ticket look idle.
-        let as_of = ["linear", "github"].iter().filter_map(|n| read_at(n)).fold(snap.generated_at, i64::min);
         let owner: std::collections::HashMap<String, String> =
             snap.needs_you.iter().map(|n| (n.id.clone(), n.kind.clone())).collect();
         let owner = |id: &str| owner.get(id).map(String::as_str);
         let mut all = Vec::new();
         for t in snap.columns.iter_mut().flat_map(|c| c.tickets.iter_mut()) {
-            board_core::state::fill(t, &owner, as_of, &self.thresholds);
+            board_core::state::fill(t, &owner, snap.generated_at, &self.thresholds);
             collect(t, &mut all);
         }
         if !ready {

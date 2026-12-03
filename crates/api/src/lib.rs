@@ -80,6 +80,10 @@ pub struct Ticket {
     /// Whose turn it is, worked out by the server; `None` from an older one.
     #[serde(default)]
     pub state: Option<TicketState>,
+    /// Unix seconds the oldest data on the card was read: older than the
+    /// snapshot when a source keeps failing and its last data is kept.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub read_at: Option<i64>,
 }
 
 /// One of `needs_you`, `working`, `stuck` or `waiting`, why, and since

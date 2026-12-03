@@ -65,7 +65,9 @@ impl Linear {
         for repo in &self.repos {
             let last = self.last.lock().unwrap_or_else(|e| e.into_inner()).get(&repo.name).cloned();
             let issues = match self.repo_issues(repo).await {
-                Ok(issues) => {
+                Ok(mut issues) => {
+                    let at = crate::sources::now();
+                    issues.iter_mut().for_each(|i| i.read_at = Some(at));
                     read.repos_read += 1;
                     if issues.is_empty() {
                         // Also what a misspelt linear_project gets back.
@@ -164,6 +166,7 @@ pub fn parse_page(body: &str, repo: &str) -> anyhow::Result<Page> {
                 children_done: children.iter().filter(done).count() as u32,
                 children_total: children.len() as u32,
                 ask: label(ASK_LABEL).then(|| ask(comments)),
+                read_at: None,
             })
         })
         .collect::<anyhow::Result<_>>()?;

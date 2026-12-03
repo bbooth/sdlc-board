@@ -147,9 +147,9 @@
   `board_tickets{state}` and `board_tickets_turned_stuck_total{reason}`,
   and a ticket is logged once as it turns Stuck; neither counts until
   Linear and GitHub have both read once after a start, and a ticket with
-  open sub-tickets is counted through them. Quiet is measured up to the
-  activity sources' last good read, so a failing source doesn't turn
-  tickets Stuck. An ask on a ticket already in Needs you is carried in
+  open sub-tickets is counted through them. A ticket's quiet is measured
+  up to when its own data was read (`read_at`), so data a failing source
+  kept doesn't turn it Stuck, and doesn't hold up the rest of the board. An ask on a ticket already in Needs you is carried in
   that entry's `detail`. The chart takes `thresholds` in its values.
 
 ## Next

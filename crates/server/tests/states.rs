@@ -147,38 +147,65 @@ async fn nothing_is_counted_stuck_until_every_source_has_read() {
     assert_eq!(value(&text, r#"board_tickets{state="stuck"}"#), 1.0);
 }
 
-// Linear's tickets as last read three hours ago: every read since failed,
-// so the source keeps them, and its last good read stays three hours old.
-struct StaleLinear;
+// One project's tickets kept from a read three hours ago (every read of it
+// since failed), next to another project's read just now.
+struct PartlyStale;
 
-impl sources::Source for StaleLinear {
+impl sources::Source for PartlyStale {
     fn name(&self) -> &'static str {
         "linear"
     }
     async fn read(&self) -> anyhow::Result<sources::Read> {
-        let then = sources::now() - 3 * 3600;
-        // Moved ten minutes before that read.
-        let issue = Issue {
-            id: "TRU-2".into(),
+        let now = sources::now();
+        let then = now - 3 * 3600;
+        let issue = |id: &str, moved: i64, read: i64| Issue {
+            id: id.into(),
             stage: Some("Build".into()),
             open: true,
-            updated_at: Some(then - 600),
+            updated_at: Some(moved),
+            read_at: Some(read),
             ..Issue::default()
         };
-        Ok(sources::Read { issues: vec![issue], as_of: Some(then), ..sources::Read::default() })
+        // TRU-2 moved ten minutes before its project's last good read; TRU-3,
+        // read now, hasn't moved for three hours.
+        let issues = vec![issue("TRU-2", then - 600, then), issue("TRU-3", then, now)];
+        Ok(sources::Read { issues, as_of: Some(then), ..sources::Read::default() })
     }
 }
 
 #[tokio::test]
-async fn a_source_that_stops_reading_does_not_make_tickets_stuck() {
+async fn a_source_that_stops_reading_does_not_make_its_tickets_stuck() {
     let state = sources::State::new();
-    sources::refresh(&state, &StaleLinear).await;
+    sources::refresh(&state, &PartlyStale).await;
+    let snap = state.snapshot();
+    let kind = |id: &str| {
+        let t = snap.columns.iter().flat_map(|c| &c.tickets).find(|t| t.id == id).unwrap();
+        t.state.as_ref().unwrap().kind.clone()
+    };
+    // Quiet ten minutes as of its own last good read, not 3 h 10 min as of now...
+    assert_eq!(kind("TRU-2"), "working");
+    // ...while a ticket read now still turns Stuck: one stale project doesn't hold up the board.
+    assert_eq!(kind("TRU-3"), "stuck");
+}
+
+#[tokio::test]
+async fn the_server_runs_with_the_thresholds_in_its_settings() {
+    let dir = std::env::temp_dir().join(format!("board-wiring-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("board.toml");
+    let toml =
+        "[[repos]]\nname = \"r\"\nlinear_team = \"TRU\"\nlinear_project = \"P\"\n\n[thresholds]\nworking = \"5m\"\nstuck = \"20m\"\n";
+    std::fs::write(&path, toml).unwrap();
+    let config = Config::load(path.to_str().unwrap()).unwrap();
+    let state = sources::State::from_config(&config).unwrap();
+    sources::refresh(&state, &Tickets(vec![("TRU-3", "Verify", 25)])).await;
+    sources::refresh(&state, &GitHubFails(false)).await;
     let snap = state.snapshot();
     let t = snap.columns.iter().flat_map(|c| &c.tickets).next().unwrap();
-    // Quiet ten minutes as of Linear's last good read, not 3 h 10 min as of now.
-    assert_eq!(t.state.as_ref().unwrap().kind, "working");
+    assert_eq!(t.state.as_ref().unwrap().kind, "stuck", "20 minutes from the settings, not the default 2 hours");
+    // It waits for both Linear and GitHub before counting.
     let text = metrics(state).await;
-    assert!(!text.contains("board_tickets_turned_stuck_total{"), "{text}");
+    assert_eq!(value(&text, r#"board_tickets{state="stuck"}"#), 1.0);
 }
 
 #[tokio::test]

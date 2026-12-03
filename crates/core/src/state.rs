@@ -55,6 +55,9 @@ pub fn of(t: &Ticket, owner: Option<&str>, now: i64, th: &Thresholds) -> TicketS
     if !AGENT_STAGES.contains(&t.stage.as_str()) {
         return state("waiting", &t.stage, None, t.last_activity);
     }
+    // Quiet is measured up to when this ticket's data was read, so data a
+    // failing source kept doesn't make it look idle.
+    let now = t.read_at.map_or(now, |r| r.min(now));
     // A failure nobody fixes is Stuck however busy the ticket looks.
     if let Some(pr) = t.pr.as_ref().filter(|p| !p.merged) {
         let long = |since: Option<i64>| since.is_some_and(|s| now - s > th.ci);
