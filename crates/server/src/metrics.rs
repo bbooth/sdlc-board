@@ -14,6 +14,8 @@ pub struct Metrics {
     requests: IntCounterVec,
     request_duration: HistogramVec,
     app_tokens: IntCounterVec,
+    tickets: GaugeVec,
+    turned_stuck: IntCounterVec,
 }
 
 impl Default for Metrics {
@@ -34,6 +36,14 @@ impl Default for Metrics {
                 "board_github_app_tokens_total",
                 "GitHub App installation tokens got.",
                 &["result"],
+                r
+            )
+            .unwrap(),
+            tickets: gauge!("board_tickets", "Tickets, sub-tickets included, in each state.", &["state"], r).unwrap(),
+            turned_stuck: counter!(
+                "board_tickets_turned_stuck_total",
+                "Tickets that turned Stuck, by reason.",
+                &["reason"],
                 r
             )
             .unwrap(),
@@ -64,6 +74,18 @@ impl Metrics {
     pub fn request(&self, route: &str, status: u16, client: &str, secs: f64) {
         self.requests.with_label_values(&[route, &status.to_string(), client]).inc();
         self.request_duration.with_label_values(&[route]).observe(secs);
+    }
+
+    /// Sets every state's count, 0 included, so a state that empties shows 0.
+    pub fn tickets(&self, counts: &[(&str, usize)]) {
+        for state in board_core::state::KINDS {
+            let n = counts.iter().find(|(s, _)| *s == state).map_or(0, |(_, n)| *n);
+            self.tickets.with_label_values(&[state]).set(n as f64);
+        }
+    }
+
+    pub fn turned_stuck(&self, reason: &str) {
+        self.turned_stuck.with_label_values(&[reason]).inc();
     }
 
     pub fn render(&self, ages: &[(&str, f64)]) -> String {

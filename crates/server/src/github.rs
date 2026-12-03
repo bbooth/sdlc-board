@@ -248,7 +248,19 @@ impl GitHub {
         };
         let url = p["html_url"].as_str().unwrap_or_default().into();
         let updated_at = p["updated_at"].as_str().and_then(crate::time::unix);
-        let pr = Pr { number, title: title.into(), url, checks, merged, updated_at, checks_since };
+        // A commit's date never changes, so it's read once per head.
+        let head_at = match before.and_then(|b| b.pr.head_at) {
+            Some(t) => Some(t),
+            None if merged => None,
+            None => match self.get(&format!("{base}/commits/{at}"), &[]).await {
+                Ok(c) => c.as_ref().and_then(|c| c["commit"]["committer"]["date"].as_str()).and_then(crate::time::unix),
+                Err(e) => {
+                    failed("head commit", e, false);
+                    None
+                }
+            },
+        };
+        let pr = Pr { number, title: title.into(), url, checks, merged, updated_at, checks_since, head_at };
         let (draft, by_branch, at) = (p["draft"] == true, on_branch.is_some(), at.into());
         Some(PrInfo { repo: repo.name.clone(), ticket, pr, draft, by_branch, gate, at, gate_read, read_at })
     }

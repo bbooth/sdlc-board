@@ -1,0 +1,92 @@
+//! Whose turn each ticket is: the owner's, an agent's that is moving or
+//! stuck, or nobody's yet. The server works it out with its thresholds and
+//! puts it in the snapshot, so every client shows the same.
+
+use crate::words::rollout_failing;
+use board_api::{Checks, Ticket, TicketState};
+
+/// Every state's kind, in the order the board counts them.
+pub const KINDS: [&str; 4] = ["needs_you", "working", "stuck", "waiting"];
+
+/// The stages where an agent has the ticket.
+pub const AGENT_STAGES: [&str; 7] = ["Spec", "Plan", "Build", "Verify", "Adversarial review", "PR review", "Rollout"];
+
+/// Seconds after which a ticket's quiet means something.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Thresholds {
+    /// Activity newer than this is Working.
+    pub working: i64,
+    /// No activity for longer than this is Stuck.
+    pub stuck: i64,
+    /// Checks red or pending for longer than this are Stuck.
+    pub ci: i64,
+}
+
+impl Default for Thresholds {
+    fn default() -> Self {
+        Self { working: 30 * 60, stuck: 2 * 3600, ci: 3600 }
+    }
+}
+
+fn state(kind: &str, reason: &str, subject: Option<String>, since: Option<i64>) -> TicketState {
+    TicketState { kind: kind.into(), reason: reason.into(), subject, since }
+}
+
+/// The ticket's state at `now` (Unix seconds). `owner` is its Needs you
+/// kind when it's listed there. A ticket with open sub-tickets is worked on
+/// through them, so its state is theirs: Stuck if one is, else Working if
+/// one is, else Waiting. Their own states must be filled in first.
+pub fn of(t: &Ticket, owner: Option<&str>, now: i64, th: &Thresholds) -> TicketState {
+    if let Some(kind) = owner {
+        return state("needs_you", kind, None, t.last_activity);
+    }
+    if !t.children.is_empty() {
+        let kids: Vec<(&str, &TicketState)> =
+            t.children.iter().filter_map(|c| Some((c.id.as_str(), c.state.as_ref()?))).collect();
+        let first = |kind: &str| kids.iter().find(|(_, s)| s.kind == kind);
+        let (kind, child) = match (first("stuck"), first("working")) {
+            (Some(c), _) => ("stuck", Some(c)),
+            (None, Some(c)) => ("working", Some(c)),
+            _ => ("waiting", None),
+        };
+        let subject = child.map(|(id, _)| (*id).to_string());
+        return state(kind, "sub_tickets", subject, last_activity(t));
+    }
+    if !AGENT_STAGES.contains(&t.stage.as_str()) {
+        return state("waiting", &t.stage, None, t.last_activity);
+    }
+    // A failure nobody fixes is Stuck however busy the ticket looks.
+    if let Some(pr) = t.pr.as_ref().filter(|p| !p.merged) {
+        let long = |since: Option<i64>| since.is_some_and(|s| now - s > th.ci);
+        // Red checks belong to the head commit, so red for an hour means no push since.
+        if pr.checks == Checks::Fail && long(pr.checks_since.max(pr.head_at)) {
+            return state("stuck", "ci_red", None, pr.checks_since.max(pr.head_at));
+        }
+        if pr.checks == Checks::Pending && long(pr.checks_since) {
+            return state("stuck", "checks_pending", None, pr.checks_since);
+        }
+    }
+    if let Some(r) = t.rollouts.iter().find(|r| rollout_failing(r)) {
+        return state("stuck", "rollout_failed", Some(r.name.clone()), None);
+    }
+    let last = t.last_activity;
+    match last.map(|at| now - at) {
+        Some(quiet) if quiet <= th.working => state("working", "moved", None, last),
+        Some(quiet) if quiet <= th.stuck => state("waiting", "quiet", None, last),
+        _ => state("stuck", "no_activity", None, last),
+    }
+}
+
+/// The newest activity on the ticket or any of its sub-tickets.
+pub fn last_activity(t: &Ticket) -> Option<i64> {
+    t.children.iter().map(last_activity).fold(t.last_activity, Option::max)
+}
+
+/// Fills in the state of the ticket and its sub-tickets. `owner` gives a
+/// ticket's Needs you kind by its id.
+pub fn fill<'a>(t: &mut Ticket, owner: &impl Fn(&str) -> Option<&'a str>, now: i64, th: &Thresholds) {
+    for c in &mut t.children {
+        fill(c, owner, now, th);
+    }
+    t.state = Some(of(t, owner(&t.id), now, th));
+}

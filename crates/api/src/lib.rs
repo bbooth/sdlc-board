@@ -77,6 +77,29 @@ pub struct Ticket {
     /// `Waiting on owner` label.
     #[serde(default)]
     pub ask: Option<String>,
+    /// Whose turn it is, worked out by the server; `None` from an older one.
+    #[serde(default)]
+    pub state: Option<TicketState>,
+}
+
+/// One of `needs_you`, `working`, `stuck` or `waiting`, why, and since
+/// when. The clients word it against their own clock.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct TicketState {
+    pub kind: String,
+    /// Needs you: the Needs you kind (`approve`, `merge`, `blocked`, `ask`).
+    /// Working: `moved`. Stuck: `no_activity`, `ci_red`, `checks_pending`
+    /// or `rollout_failed`. Waiting: `quiet` (an agent's turn, not yet
+    /// stuck) or the stage it waits in. A ticket with open sub-tickets:
+    /// `sub_tickets`, with the one that set it as the subject.
+    pub reason: String,
+    /// What the reason is about, e.g. the failed rollout's name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subject: Option<String>,
+    /// Unix seconds the reason holds since: the last activity, the first
+    /// failure, the first pending run.
+    #[serde(default)]
+    pub since: Option<i64>,
 }
 
 // Fields added to /v1 later carry #[serde(default)], so an app can read an
@@ -109,6 +132,10 @@ pub struct Pr {
     /// failure, the first run started, or the last to pass.
     #[serde(default)]
     pub checks_since: Option<i64>,
+    /// Unix seconds of its head commit: a push, unlike `updated_at`, which a
+    /// comment or a label also moves.
+    #[serde(default)]
+    pub head_at: Option<i64>,
 }
 
 /// An Argo canary rollout that hasn't finished: a new version is partway

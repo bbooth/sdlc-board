@@ -62,7 +62,9 @@ fn nest(issue: &Issue, children: &HashMap<&str, Vec<&Issue>>, prs: &[PrInfo], ro
     let pr = pr_for(prs, issue);
     let gate = gates::latest(issue.gates.iter().chain(pr.and_then(|p| p.gate.as_ref())));
     let gated = gate.as_ref().and_then(|g| crate::time::unix(g.at.as_deref()?));
-    let last_activity = [issue.updated_at, pr.and_then(|p| p.pr.updated_at), gated].into_iter().flatten().max();
+    // A push, not the PR's update time: a comment or a review moves that,
+    // and would keep a ticket whose agent stopped looking busy.
+    let last_activity = [issue.updated_at, pr.and_then(|p| p.pr.head_at), gated].into_iter().flatten().max();
     Ticket {
         id: issue.id.clone(),
         title: issue.title.clone(),
@@ -80,6 +82,7 @@ fn nest(issue: &Issue, children: &HashMap<&str, Vec<&Issue>>, prs: &[PrInfo], ro
         children_done: issue.children_done,
         children_total: issue.children_total,
         ask: issue.ask.clone(),
+        state: None,
     }
 }
 
@@ -123,7 +126,9 @@ pub fn needs_you(issues: &[Issue], prs: &[PrInfo]) -> Vec<NeedsYou> {
     let green = in_review.filter(|p| p.pr.checks == Checks::Pass && !p.draft && !p.pr.merged);
     out.extend(green.map(|p| item("merge", &p.ticket, &p.pr.title, &p.pr.url)));
     out.extend(in_stage("Blocked").map(|i| item("blocked", &i.id, &i.title, &i.url)));
-    let asks = issues.iter().filter(|i| i.open).filter_map(|i| Some((i, i.ask.clone()?)));
+    // A ticket already listed (blocked, say) is listed once.
+    let listed: Vec<String> = out.iter().map(|n| n.id.clone()).collect();
+    let asks = issues.iter().filter(|i| i.open && !listed.contains(&i.id)).filter_map(|i| Some((i, i.ask.clone()?)));
     out.extend(asks.map(|(i, ask)| NeedsYou { detail: Some(ask), ..item("ask", &i.id, &i.title, &i.url) }));
     out
 }

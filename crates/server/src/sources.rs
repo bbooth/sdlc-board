@@ -3,9 +3,9 @@ use crate::cluster::RolloutInfo;
 use crate::github::PrInfo;
 use crate::metrics::Metrics;
 use board_api::{Snapshot, SourceStatus};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::future::Future;
-use std::sync::{Arc, RwLock};
+use std::sync::{Arc, Mutex, RwLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 pub const INTERVAL: Duration = Duration::from_secs(60);
@@ -89,6 +89,9 @@ pub struct State {
     data: RwLock<BTreeMap<&'static str, Part>>,
     pub metrics: Metrics,
     started: Instant,
+    thresholds: board_core::Thresholds,
+    /// The tickets Stuck at the last snapshot, so each is logged once when it turns Stuck.
+    stuck: Mutex<BTreeSet<String>>,
 }
 
 #[derive(Default)]
@@ -104,10 +107,41 @@ pub fn now() -> i64 {
 
 impl State {
     pub fn new() -> Arc<Self> {
-        Arc::new(Self { data: RwLock::default(), metrics: Metrics::default(), started: Instant::now() })
+        Self::with_thresholds(board_core::Thresholds::default())
     }
 
+    pub fn with_thresholds(thresholds: board_core::Thresholds) -> Arc<Self> {
+        let (data, metrics, stuck) = (RwLock::default(), Metrics::default(), Mutex::default());
+        Arc::new(Self { data, metrics, started: Instant::now(), thresholds, stuck })
+    }
+
+    /// The board now, each ticket with its state. It also counts the states
+    /// for `/metrics` and logs each ticket the read it turns Stuck.
     pub fn snapshot(&self) -> Snapshot {
+        let mut snap = self.board();
+        let owner: std::collections::HashMap<String, String> =
+            snap.needs_you.iter().map(|n| (n.id.clone(), n.kind.clone())).collect();
+        let owner = |id: &str| owner.get(id).map(String::as_str);
+        let mut all = Vec::new();
+        for t in snap.columns.iter_mut().flat_map(|c| c.tickets.iter_mut()) {
+            board_core::state::fill(t, &owner, snap.generated_at, &self.thresholds);
+            collect(t, &mut all);
+        }
+        let counts: Vec<(&str, usize)> =
+            board_core::state::KINDS.iter().map(|k| (*k, all.iter().filter(|(_, s)| s.kind == *k).count())).collect();
+        self.metrics.tickets(&counts);
+        let now_stuck: BTreeSet<String> =
+            all.iter().filter(|(_, s)| s.kind == "stuck").map(|(id, _)| id.clone()).collect();
+        let mut was = self.stuck.lock().unwrap_or_else(|e| e.into_inner());
+        for (id, s) in all.iter().filter(|(id, s)| s.kind == "stuck" && !was.contains(id)) {
+            tracing::warn!(ticket = %id, reason = %s.reason, subject = s.subject, since = s.since, "ticket is stuck");
+            self.metrics.turned_stuck(&s.reason);
+        }
+        *was = now_stuck;
+        snap
+    }
+
+    fn board(&self) -> Snapshot {
         let data = self.data.read().unwrap_or_else(|e| e.into_inner());
         let issues: Vec<Issue> = data.values().flat_map(|p| p.read.issues.iter().cloned()).collect();
         let prs: Vec<PrInfo> = data.values().flat_map(|p| p.read.prs.iter().cloned()).collect();
@@ -173,6 +207,9 @@ pub async fn refresh<S: Source>(state: &State, source: &S) {
             part.last_error = Some(e.to_string());
         }
     }
+    drop(data);
+    // Keeps the state counts and Stuck log current when nobody is looking.
+    state.snapshot();
 }
 
 /// Reads the source now and then after each interval, which can depend on the read's cost.
@@ -180,5 +217,13 @@ pub async fn run<S: Source>(state: Arc<State>, source: S) {
     loop {
         refresh(&state, &source).await;
         tokio::time::sleep(source.interval()).await;
+    }
+}
+
+/// Each ticket's id and state, sub-tickets included.
+fn collect(t: &board_api::Ticket, out: &mut Vec<(String, board_api::TicketState)>) {
+    out.extend(t.state.clone().map(|s| (t.id.clone(), s)));
+    for c in &t.children {
+        collect(c, out);
     }
 }

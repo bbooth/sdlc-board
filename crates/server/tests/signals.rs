@@ -64,6 +64,12 @@ fn the_waiting_on_owner_label_carries_what_the_comment_naming_it_asks() {
         asks,
         [Some("try the APK on your phone"), Some("Run board-setup on Omarchy"), Some("no comment says what")]
     );
+
+    // The label alone on its line, then what's asked; and the label in lower case.
+    let comment = [("**Waiting on owner**\n\nPaste the key", "2026-12-03T01:00:00Z")];
+    let alone = node("TRU-34", &[("waiting on owner", None)], &comment);
+    let issues = parse_page(&page(json!([alone])), "r").unwrap().issues;
+    assert_eq!(issues[0].ask.as_deref(), Some("Paste the key"));
 }
 
 fn issue(id: &str, stage: &str, ask: Option<&str>, open: bool) -> Issue {
@@ -80,19 +86,29 @@ fn an_ask_shows_in_needs_you_until_the_label_comes_off() {
         // The label came off: Linear sends no ask.
         issue("TRU-32", "Outcome", None, true),
         issue("TRU-3", "Outcome", Some("long done"), false),
+        // Already listed as blocked: listed once.
+        issue("TRU-11", "Blocked", Some("pick a fix"), true),
     ];
     let items = board::needs_you(&issues, &[]);
     let got: Vec<(&str, &str, Option<&str>)> =
         items.iter().map(|n| (n.kind.as_str(), n.id.as_str(), n.detail.as_deref())).collect();
-    assert_eq!(got, [("approve", "TRU-8", None), ("ask", "TRU-13", Some("try the APK on your phone"))]);
+    let ask = ("ask", "TRU-13", Some("try the APK on your phone"));
+    assert_eq!(got, [("approve", "TRU-8", None), ("blocked", "TRU-11", None), ask]);
 }
 
 #[test]
-fn last_activity_is_the_newest_of_the_ticket_its_pr_and_its_gate() {
-    let pr = |updated: &str| PrInfo {
+fn last_activity_is_the_newest_of_the_ticket_its_pushes_and_its_gate() {
+    // A comment on the PR moves its update time at 09:00; that's not the agent moving it.
+    let pr = |pushed: &str| PrInfo {
         repo: "r".into(),
         ticket: "TRU-45".into(),
-        pr: Pr { number: 1, checks: Checks::Pending, updated_at: unix(updated), ..Pr::default() },
+        pr: Pr {
+            number: 1,
+            checks: Checks::Pending,
+            head_at: unix(pushed),
+            updated_at: unix("2026-12-03T09:00:00Z"),
+            ..Pr::default()
+        },
         draft: false,
         by_branch: true,
         gate: Some(Gate { stage: "Build".into(), round: 1, pass: true, at: Some("2026-12-03T04:00:00.000Z".into()) }),
