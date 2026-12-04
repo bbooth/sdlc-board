@@ -26,6 +26,8 @@ pub struct Issue {
     pub ask: Option<String>,
     /// Unix seconds this was read; older than the read when a failed read kept it.
     pub read_at: Option<i64>,
+    /// In a Backlog, Todo or Triage state: planned, not begun.
+    pub not_started: bool,
 }
 
 /// Places each open ticket once: a sub-ticket under its parent when the
@@ -86,6 +88,7 @@ fn nest(issue: &Issue, children: &HashMap<&str, Vec<&Issue>>, prs: &[PrInfo], ro
         ask: issue.ask.clone(),
         state: None,
         read_at: [issue.read_at, pr.map(|p| p.read_at)].into_iter().flatten().min(),
+        not_started: issue.not_started,
     }
 }
 

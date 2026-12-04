@@ -158,8 +158,28 @@ fn a_snapshot_from_before_these_fields_still_reads() {
     let t = &snap.columns[0].tickets[0];
     assert_eq!((t.last_activity, t.priority, t.children_total, t.ask.as_ref()), (None, 0, 0, None));
     assert_eq!(t.pr.as_ref().unwrap().checks_since, None);
+    assert!(!t.not_started, "an older server's ticket counts as started");
     assert_eq!(
         snap.needs_you[0],
         NeedsYou { kind: "merge".into(), id: "TRU-9".into(), title: "t".into(), url: "u".into(), detail: None }
     );
+}
+
+#[test]
+fn a_ticket_in_backlog_todo_or_triage_has_not_started() {
+    let with_state = |id: &str, kind: &str| {
+        let mut n = node(id, &[("Plan", Some("Stage"))], &[]);
+        n["state"]["type"] = json!(kind);
+        n
+    };
+    let kinds = ["backlog", "unstarted", "triage", "started"];
+    let nodes: Vec<_> = kinds.iter().enumerate().map(|(i, k)| with_state(&format!("TRU-{i}"), k)).collect();
+    let issues = parse_page(&page(json!(nodes)), "r").unwrap().issues;
+    let got: Vec<bool> = issues.iter().map(|i| i.not_started).collect();
+    assert_eq!(got, [true, true, true, false]);
+    // The board carries it onto the ticket the clients see.
+    let cols = board::columns(&issues, &[], &[]);
+    let plan = cols.iter().find(|c| c.stage == "Plan").unwrap();
+    let carried: Vec<bool> = plan.tickets.iter().map(|t| t.not_started).collect();
+    assert_eq!(carried, [true, true, true, false]);
 }

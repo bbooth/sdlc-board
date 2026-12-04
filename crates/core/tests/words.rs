@@ -251,3 +251,20 @@ fn an_epic_in_needs_you_is_counted_there() {
         Some(board_api::TicketState { kind: "needs_you".into(), reason: "blocked".into(), ..Default::default() });
     assert_eq!(words::summary(&snap), "3 need you · 2 working · 3 stuck · 1 waiting");
 }
+
+#[test]
+fn a_planned_ticket_reads_as_waiting_and_leaves_the_stuck_list() {
+    let mut snap = states();
+    let idle = snap.columns.iter_mut().flat_map(|c| &mut c.tickets).find(|t| t.id == "TRU-67").unwrap();
+    idle.state = Some(board_api::TicketState {
+        kind: "waiting".into(),
+        reason: "not_started".into(),
+        subject: None,
+        since: idle.last_activity,
+    });
+    let now = snap.generated_at;
+    assert_eq!(words::state_line(find(&snap, "TRU-67"), now).unwrap(), "Waiting · not started");
+    assert_eq!(words::summary(&snap), "2 need you · 2 working · 2 stuck · 2 waiting");
+    let stuck: Vec<_> = board_core::state::stuck(&snap).iter().map(|t| t.id.as_str()).collect();
+    assert_eq!(stuck, ["TRU-63", "TRU-65"]);
+}

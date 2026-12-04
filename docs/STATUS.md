@@ -174,9 +174,14 @@
   each color as a light and a dark pair, and the app now follows the
   phone's light or dark theme.
 
+- TRU-60: a planned ticket past Spec that nobody has started (Linear's
+  Backlog, Todo or Triage) is Waiting · not started, not Stuck, so an
+  epic's queued sub-tickets stay out of the Stuck list. Red or long
+  pending checks and a failed rollout are still Stuck.
+
 ## Next
 
-- TRU-44: its Outcome once TRU-49 ships.
+- TRU-44: its Outcome (to about 2026-12-17).
 
 - TRU-13 (Android): its Outcome on the owner's phone.
 - TRU-32 (GitHub App setup): the owner's first run of `board-setup`

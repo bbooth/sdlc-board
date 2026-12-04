@@ -99,3 +99,20 @@ fn an_epic_takes_its_state_from_its_sub_tickets() {
     state::fill(&mut e, &|id| (id == "TRU-13").then_some("ask"), NOW, &Thresholds::default());
     assert_eq!(s(&e.children[0]).as_deref(), Some("needs_you"));
 }
+
+#[test]
+fn a_planned_ticket_nobody_started_waits_rather_than_sticks() {
+    let planned = |stage: &str| Ticket { not_started: true, ..ticket(stage, Some(3 * 3600)) };
+    for stage in AGENT_STAGES.iter().filter(|s| **s != "Spec") {
+        let s = state::of(&planned(stage), None, NOW, &Thresholds::default());
+        assert_eq!((s.kind.as_str(), s.reason.as_str()), ("waiting", "not_started"), "{stage}");
+        assert_eq!(s.since, Some(NOW - 3 * 3600));
+        // Once begun, the same quiet is Stuck.
+        assert_eq!(of(&ticket(stage, Some(3 * 3600))), pair("stuck", "no_activity"), "{stage}");
+    }
+    // A spec nobody started still needs an agent to write it.
+    assert_eq!(of(&planned("Spec")), pair("stuck", "no_activity"));
+    // Red checks are Stuck whatever Linear says.
+    let red = Ticket { not_started: true, ..with_pr(Checks::Fail, 61 * MIN, 70 * MIN) };
+    assert_eq!(of(&red), pair("stuck", "ci_red"));
+}
