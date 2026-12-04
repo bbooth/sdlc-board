@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "stage": "adversarial_review",
+  "ticket": "TRU-60",
+  "round": 2,
+  "result": "pass",
+  "recorded_at": "2026-12-04T03:50:46.583Z",
+  "inputs": {
+    "branch": "fix/tru-60-unstarted-waiting",
+    "commit": "4873e35",
+    "verify_record": ".sdlc/records/TRU-60/verify-2.json"
+  },
+  "agent": {
+    "name": "check-review",
+    "kind": "deterministic"
+  },
+  "checks": [
+    {
+      "name": "verify_passed",
+      "pass": true,
+      "detail": ".sdlc/records/TRU-60/verify-2.json says pass at 8479683"
+    },
+    {
+      "name": "same_code",
+      "pass": true,
+      "detail": "Only records changed since 8479683"
+    },
+    {
+      "name": "committed",
+      "pass": true,
+      "detail": "Clean at 4873e35"
+    },
+    {
+      "name": "reviewed_commit",
+      "pass": true,
+      "detail": "The reviewers read 4873e35"
+    },
+    {
+      "name": "scopes_covered",
+      "pass": true,
+      "detail": "Reviewed for security, api, operability"
+    },
+    {
+      "name": "findings_located",
+      "pass": true,
+      "detail": "2 findings, each at a file and line"
+    },
+    {
+      "name": "blocking_judged",
+      "pass": true,
+      "detail": "0 blocking findings, each judged"
+    },
+    {
+      "name": "no_blocking_findings",
+      "pass": true,
+      "detail": "0 blocking findings refuted, 2 minor carried to the PR"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "summary": "crates/core/src/words.rs:184: the new arm looks only at t.not_started. It ignores the rule the server used in state.rs:78 (agent stage, not Spec, no PR). So any Waiting ticket with the flag set reads \"not started\" in new desktop, web and Android clients, while ac9e631 clients word the same snapshot \"Waiting · in <stage>\". Intake is the known case. The other path is Outcome: state.rs sends a non-agent-stage ticket as waiting/\"Outcome\", and an Outcome ticket whose Linear status is still Backlog or Todo would read \"Waiting · not started\" instead of \"in Outcome\", even with a merged PR. Ready for approval and Blocked go to Needs you first (board.rs:130 and board.rs:134), so they aren't affected. This is low-probability and has the same root cause as the Intake case. Checking state.reason against AGENT_STAGES, or adding t.pr.is_none() to the words guard, would keep old and new clients agreeing.",
+      "status": "open",
+      "scope": "api"
+    },
+    {
+      "severity": "minor",
+      "summary": "crates/core/src/state.rs:78: the new 'work began' override looks only at `t.pr`, but the ticket also carries `gate` (its latest gate record) and `last_activity`, and these can show work started before any PR exists. Here is the case it misses. The owner approves a spec by moving the label to Plan in Linear, so the status stays Backlog. A plan agent starts, or a Build agent records a gate before opening a PR, never sets In Progress, and the session dies. The ticket then shows 'Waiting' with no time limit. It never logs 'ticket is stuck', never increments board_tickets_turned_stuck_total and never counts in board_tickets{state=\"stuck\"}, where before this change it turned stuck/no_activity after the threshold. The PR check fixes this from Verify onward, which always has a PR. It does not fix it in Plan, or in Build before a PR is opened. Also, the reason is now the plain stage, so nothing on /metrics or in the logs tells a 'not started' Waiting apart from any other Waiting. The only way to see the stall is to open the card. Consider treating a gate record for the current stage as started, or putting a time limit on not-started Waiting.",
+      "status": "open",
+      "scope": "operability"
+    }
+  ],
+  "decision": "Open the PR and advance to PR review",
+  "evidence": []
+}
