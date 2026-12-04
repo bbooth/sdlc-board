@@ -166,9 +166,17 @@
   once, the app says so instead of showing states; a server too old to
   send states gets no summary. Ages from two days on read in days.
 
+- TRU-49: the Android app draws the states as the desktop does: the
+  summary, a Stuck list, cards with their state's stripe and tint, a
+  state line, Type chip, priority, assignee, gate and PR colored, and
+  sub-tickets folded under their count; empty stages are narrow and
+  stage headers colored. `board-ffi`'s view carries the core's words and
+  each color as a light and a dark pair, and the app now follows the
+  phone's light or dark theme.
+
 ## Next
 
-- TRU-44: TRU-49 draws the states on Android.
+- TRU-44: its Outcome once TRU-49 ships.
 
 - TRU-13 (Android): its Outcome on the owner's phone.
 - TRU-32 (GitHub App setup): the owner's first run of `board-setup`

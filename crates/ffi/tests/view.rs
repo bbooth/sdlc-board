@@ -91,3 +91,72 @@ fn the_app_s_tests_draw_a_snapshot_from_its_json() {
     assert_eq!(board_view_json(NEEDS_YOU.into(), 1000), Some(board_view(&snap, 1000)));
     assert_eq!(board_view_json("not a snapshot".into(), 1000), None);
 }
+
+const STATES: &str = include_str!("../../app/tests/fixtures/states.json");
+
+fn colors(p: board_core::palette::Pair) -> board_ffi::Colors {
+    p.into()
+}
+
+// AC-6, AC-7, AC-8 and AC-9 of TRU-44, Android side: the view of the
+// fixture egui draws has the core's words and colors for each state.
+#[test]
+fn the_view_carries_each_states_words_and_colors_from_the_core() {
+    use board_core::palette;
+    let snap: Snapshot = serde_json::from_str(STATES).unwrap();
+    let v = board_view(&snap, snap.generated_at);
+    let summary: Vec<_> = v.summary.iter().map(|p| p.text.as_str()).collect();
+    assert_eq!(summary.join(" · "), board_core::words::summary(&snap));
+    assert_eq!(v.summary[2].color, colors(palette::state("stuck").ink));
+    assert_eq!(v.unsettled, None);
+    assert_eq!(v.stuck_heading.as_deref(), Some("Stuck (3)"));
+    assert_eq!(v.stuck[1].text, "TRU-63 Draw the states · CI red for 1 h, no push");
+
+    let cards: Vec<_> = v.columns.iter().flat_map(|c| &c.cards).collect();
+    let card = |id: &str| *cards.iter().find(|c| c.id == id).unwrap();
+    for (id, kind, line) in [
+        ("TRU-60", "working", "Working · moved 4 min ago"),
+        ("TRU-61", "needs_you", "Needs you · approve the spec · moved 10 min ago"),
+        ("TRU-67", "stuck", "Stuck · no activity for 3 h"),
+        ("TRU-66", "waiting", "Waiting · in Outcome · moved 3 h ago"),
+    ] {
+        let s = card(id).state.clone().unwrap();
+        assert_eq!(s.line, line);
+        assert_eq!((s.ink, s.tint), (colors(palette::state(kind).ink), colors(palette::state(kind).tint)), "{id}");
+    }
+    let epic = card("TRU-62");
+    assert_eq!(epic.type_label.as_ref().unwrap().text, "Feature");
+    assert_eq!(epic.type_label.as_ref().unwrap().color, colors(palette::type_label("Feature")));
+    assert_eq!((epic.priority.as_deref(), epic.assignee.as_deref()), (Some("High"), Some("Brad Booth")));
+    assert_eq!(epic.repo_name, "sdlc-board");
+    assert_eq!(epic.sub_tickets_line.as_deref(), Some("3/4 sub-tickets done"));
+    let sub = epic.sub_tickets[0].state.clone().unwrap();
+    assert_eq!(
+        (sub.text.as_str(), sub.color),
+        ("Stuck · CI red for 1 h, no push", colors(palette::state("stuck").ink))
+    );
+    assert_eq!(epic.details.gate_color, Some(colors(palette::gate(true))));
+    assert_eq!(epic.details.pr_color, Some(colors(palette::checks(board_api::Checks::Pending))));
+    let review = card("TRU-64");
+    assert_eq!(review.details.gate_color, Some(colors(palette::gate(false))));
+    assert_eq!(card("TRU-68").details.pr_color, Some(colors(palette::checks(board_api::Checks::Pass))));
+
+    let intake = &v.columns[0];
+    assert_eq!((intake.title.as_str(), intake.cards.len()), ("Intake (0)", 0));
+    assert_eq!(intake.color, colors(palette::stage("Intake")));
+}
+
+// As on the desktop: no states until GitHub has read, and none at all from an older server.
+#[test]
+fn states_wait_for_github_and_an_older_server_shows_none() {
+    let mut snap: Snapshot = serde_json::from_str(STATES).unwrap();
+    snap.sources[1].last_good = None;
+    let v = board_view(&snap, snap.generated_at);
+    assert_eq!(v.unsettled.as_deref(), Some("States show once github has read"));
+    assert!(v.summary.is_empty() && v.stuck.is_empty());
+    assert!(v.columns.iter().flat_map(|c| &c.cards).all(|c| c.state.is_none()));
+
+    let old: Snapshot = serde_json::from_str(NEEDS_YOU).unwrap();
+    let v = board_view(&old, 1000);
+    assert!(v.summary.is_empty() && v.unsettled.is_none() && v.stuck_heading.is_none());
+}

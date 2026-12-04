@@ -1,0 +1,148 @@
+{
+  "schema": 1,
+  "stage": "verify",
+  "ticket": "TRU-49",
+  "round": 1,
+  "result": "pass",
+  "recorded_at": "2026-12-03T23:57:15.815Z",
+  "inputs": {
+    "branch": "feat/tru-49-android-states",
+    "commit": "994204b",
+    "build_record": ".sdlc/records/TRU-49/build-1.json"
+  },
+  "agent": {
+    "name": "check-verify",
+    "kind": "deterministic"
+  },
+  "checks": [
+    {
+      "name": "build_passed",
+      "pass": true,
+      "detail": ".sdlc/records/TRU-49/build-1.json says pass at 88efcd4"
+    },
+    {
+      "name": "same_code",
+      "pass": true,
+      "detail": "Only records changed since 88efcd4"
+    },
+    {
+      "name": "committed",
+      "pass": true,
+      "detail": "Clean at 994204b"
+    },
+    {
+      "name": "verified_commit",
+      "pass": true,
+      "detail": "The verifier judged 994204b"
+    },
+    {
+      "name": "criteria_covered",
+      "pass": true,
+      "detail": "A verdict for each of AC-6, AC-7, AC-8, AC-9"
+    },
+    {
+      "name": "criteria_met",
+      "pass": true,
+      "detail": "Every criterion is met"
+    },
+    {
+      "name": "evidence",
+      "pass": true,
+      "detail": "14 pieces of evidence, each criterion observed running"
+    },
+    {
+      "name": "end_to_end",
+      "pass": true,
+      "detail": "Nothing here needs more than tests"
+    },
+    {
+      "name": "tests_exist",
+      "pass": true,
+      "detail": "6 named tests are in the repo"
+    },
+    {
+      "name": "rerun:AC-6",
+      "pass": true,
+      "detail": "crates/ffi/tests/view.rs:the_view_carries_each_states_words_and_colors_from_the_core passed: cargo test -p board-ffi --test view the_view_carries_each_states_words_and_colors_from_the_core -- --exact"
+    },
+    {
+      "name": "rerun:AC-6",
+      "pass": true,
+      "detail": "crates/ffi/tests/view.rs:states_wait_for_github_and_an_older_server_shows_none passed: cargo test -p board-ffi --test view states_wait_for_github_and_an_older_server_shows_none -- --exact"
+    },
+    {
+      "name": "rerun:AC-7",
+      "pass": true,
+      "detail": "crates/ffi/tests/view.rs:the_view_carries_each_states_words_and_colors_from_the_core passed: cargo test -p board-ffi --test view the_view_carries_each_states_words_and_colors_from_the_core -- --exact"
+    },
+    {
+      "name": "rerun:AC-8",
+      "pass": true,
+      "detail": "crates/ffi/tests/view.rs:the_view_carries_each_states_words_and_colors_from_the_core passed: cargo test -p board-ffi --test view the_view_carries_each_states_words_and_colors_from_the_core -- --exact"
+    },
+    {
+      "name": "rerun:AC-9",
+      "pass": true,
+      "detail": "crates/ffi/tests/view.rs:the_view_carries_each_states_words_and_colors_from_the_core passed: cargo test -p board-ffi --test view the_view_carries_each_states_words_and_colors_from_the_core -- --exact"
+    },
+    {
+      "name": "rerun:AC-9",
+      "pass": true,
+      "detail": "crates/app/tests/board.rs:each_card_shows_its_state_in_its_colors_in_both_themes passed: cargo test -p board-app --test board each_card_shows_its_state_in_its_colors_in_both_themes -- --exact"
+    },
+    {
+      "name": "no_blocking_findings",
+      "pass": true,
+      "detail": "6 findings, none blocking and open"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "crates/ffi/src/lib.rs:271-274: the doc comment on board_view starts with the old first line ('The board as the app lays it out. `now` is the server's time in Unix seconds.') and then the new, longer version of it. The old line was left in by mistake."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "crates/ffi/tests/view.rs: only summary[2] (stuck) has its color asserted. A mutation that drew the needs_you summary part in the working color passed all 7 view.rs tests. On Android, BoardScreenTest checks only the '2 need you' and '3 stuck' spans, so a wrong color on the 'working' or 'waiting' part would pass both suites."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "crates/ffi/tests/view.rs:states_wait_for_github_and_an_older_server_shows_none asserts that cards have no state while GitHub is unread, but not sub-tickets. A mutation giving sub-tickets a state regardless of settled passed every view.rs test."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "The Android unsettled line ('States show once github has read') is drawn in BoardScreen.kt, but no Kotlin test draws it. Only the FFI view is tested for it."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "The owner has not yet installed CI's signed APK (run 47228819316, artifact sdlc-board-apk) on the phone and checked the live board: the summary, the stripe and tint in each state, legibility in both light and dark themes, narrow empty columns and sub-ticket folding. This was not counted as evidence."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "I could not run android/core's Gradle tests here: offline, the Kotlin plugin 2.3.21 is not cached, and online, repo.maven.apache.org returned 429. :core:test was taken from CI run 47228819316 instead. That run is at e7a64b5, whose code is identical to 994204b (the only difference is .sdlc/records/TRU-49/build-1.json). No CI run exists at 994204b itself."
+    }
+  ],
+  "decision": "Advance to Adversarial review",
+  "evidence": [
+    "AC-6 test crates/ffi/tests/view.rs:the_view_carries_each_states_words_and_colors_from_the_core: PASS at 994204b. Fails when ffi colors the summary with the tint instead of the ink, and fails with sub_tickets_line forced to None.",
+    "AC-6 test crates/ffi/tests/view.rs:states_wait_for_github_and_an_older_server_shows_none: PASS. Fails when `shown` drops the state::settled check.",
+    "AC-6 e2e GitHub Actions run 47228819316, job 144690141548 (android), head e7a64b5. The only difference from 994204b is .sdlc/records/TRU-49/build-1.json: 'Bindings are fresh' passed. cargo-ndk built board-ffi for arm64. Then './gradlew :core:test :app:testDebugUnitTest :app:assembleRelease' ran: :app:testDebugUnitTest executed (not from cache), BUILD SUCCESSFUL, the APK was signed and the sdlc-board-apk artifact uploaded (8.8 MB). The earlier run 47227285174 on this branch reported '13 tests completed, 1 failed' in that task. There are 13 @Test methods in android/app/src/test, none @Ignore'd, so BoardScreenTest's 7 ran.",
+    "AC-6 inspection android/app/src/test/kotlin/BoardScreenTest.kt:eachStateIsDrawnInItsColorsInTheLightTheme / eachStateIsDrawnInItsColorsInTheDarkTheme: Draws states.json through boardViewJson. Asserts the summary text and that it sits above Needs you and Stuck, which sit above Build (1). Asserts the summary spans '2 need you' and '3 stuck' equal hard-coded light or dark hex values. The dark variant uses @Config(qualifiers=\"+night\").",
+    "AC-7 test crates/ffi/tests/view.rs:the_view_carries_each_states_words_and_colors_from_the_core: PASS. Fails with waiting mapped to working's palette, with the tint taken from the ink, with the gate color inverted, and with every header given Build's color (each mutation tried in a scratch worktree).",
+    "AC-7 e2e GitHub Actions run 47228819316, android job 144690141548: :app:testDebugUnitTest executed and passed, including eachStateIsDrawnInItsColorsInTheLightTheme and eachStateIsDrawnInItsColorsInTheDarkTheme (no test filter, no @Ignore). :app:assembleRelease succeeded at the head code.",
+    "AC-7 inspection android/app/src/main/kotlin/com/trulinc/board/BoardScreen.kt:TicketCard: A 4dp stripe in the ink, the card's containerColor set to the tint, the state line in the ink, the gate and PR text in gateColor and prColor, and the header text plus a 3dp bar in column.color, each picked for the current theme.",
+    "AC-8 test crates/ffi/tests/view.rs:the_view_carries_each_states_words_and_colors_from_the_core: PASS. Fails with sub_tickets_line forced to None.",
+    "AC-8 e2e GitHub Actions run 47228819316, android job 144690141548. Earlier run 47227285174, job 144684833322: Earlier run: 'BoardScreenTest > cardsAreDenseAndSubTicketsFold FAILED, AssertionError: expected:<5> but was:<1>', with 13 tests completed. In run 47228819316 the same test passed once the line-count helper was fixed, and the app assembled.",
+    "AC-8 inspection android/app/src/test/kotlin/BoardScreenTest.kt:cardsAreDenseAndSubTicketsFold: Measures column widths and each card's text rows from unclipped bounds. Checks that sub-ticket text is absent before the OnClick on '3/4 sub-tickets done' and present after.",
+    "AC-9 test crates/ffi/tests/view.rs:the_view_carries_each_states_words_and_colors_from_the_core: PASS. It compares the summary to words::summary and each state's line, ink and tint to the core.",
+    "AC-9 test crates/app/tests/board.rs:each_card_shows_its_state_in_its_colors_in_both_themes: PASS as part of the workspace run (board.rs 10 passed). egui draws the same states.json.",
+    "AC-9 e2e GitHub Actions run 47228819316, android job 144690141548: BoardScreenTest drew states.json through the real board-ffi host library (via jna.library.path) and passed. Bindings were regenerated and found fresh.",
+    "AC-9 inspection android/core/src/main/kotlin/com/trulinc/board/core/board_ffi.kt: No diff: the committed bindings match a fresh regeneration."
+  ]
+}
