@@ -176,8 +176,10 @@
 
 - TRU-60: a planned ticket past Spec that nobody has started (Linear's
   Backlog, Todo or Triage) is Waiting · not started, not Stuck, so an
-  epic's queued sub-tickets stay out of the Stuck list. Red or long
-  pending checks and a failed rollout are still Stuck.
+  epic's queued sub-tickets stay out of the Stuck list. A ticket with a
+  PR counts as started; red or long pending checks and a failed rollout
+  are still Stuck. The state's reason stays the stage, so an app from
+  before reads "Waiting · in Build".
 
 ## Next
 

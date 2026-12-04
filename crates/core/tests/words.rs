@@ -256,15 +256,18 @@ fn an_epic_in_needs_you_is_counted_there() {
 fn a_planned_ticket_reads_as_waiting_and_leaves_the_stuck_list() {
     let mut snap = states();
     let idle = snap.columns.iter_mut().flat_map(|c| &mut c.tickets).find(|t| t.id == "TRU-67").unwrap();
-    idle.state = Some(board_api::TicketState {
-        kind: "waiting".into(),
-        reason: "not_started".into(),
-        subject: None,
-        since: idle.last_activity,
-    });
+    idle.not_started = true;
+    idle.state = Some(board_core::state::of(idle, None, snap.generated_at, &board_core::Thresholds::default()));
     let now = snap.generated_at;
     assert_eq!(words::state_line(find(&snap, "TRU-67"), now).unwrap(), "Waiting · not started");
     assert_eq!(words::summary(&snap), "2 need you · 2 working · 2 stuck · 2 waiting");
     let stuck: Vec<_> = board_core::state::stuck(&snap).iter().map(|t| t.id.as_str()).collect();
     assert_eq!(stuck, ["TRU-63", "TRU-65"]);
+
+    // A client from before not_started drops the field it doesn't know, and
+    // words the same state as any ticket waiting in its stage.
+    let mut json = serde_json::to_value(find(&snap, "TRU-67")).unwrap();
+    json.as_object_mut().unwrap().remove("not_started");
+    let old: board_api::Ticket = serde_json::from_value(json).unwrap();
+    assert_eq!(words::state_line(&old, now).unwrap(), "Waiting · in Plan · moved 3 h ago");
 }
