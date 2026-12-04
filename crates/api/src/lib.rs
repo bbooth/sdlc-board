@@ -84,6 +84,10 @@ pub struct Ticket {
     /// snapshot when a source keeps failing and its last data is kept.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub read_at: Option<i64>,
+    /// Planned but not begun: Linear's Backlog, Todo or Triage. `false`
+    /// from an older server.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub not_started: bool,
 }
 
 /// One of `needs_you`, `working`, `stuck` or `waiting`, why, and since
@@ -94,7 +98,8 @@ pub struct TicketState {
     /// Needs you: the Needs you kind (`approve`, `merge`, `blocked`, `ask`).
     /// Working: `moved`, or `quiet` (no move within the working threshold,
     /// not yet Stuck). Stuck: `no_activity`, `ci_red`, `checks_pending` or
-    /// `rollout_failed`. Waiting: the stage it waits in. A ticket with open sub-tickets:
+    /// `rollout_failed`. Waiting: the stage it waits in (with `not_started`
+    /// set when it waits there because nobody has begun it). A ticket with open sub-tickets:
     /// `sub_tickets`, with the one that set it as the subject.
     pub reason: String,
     /// What the reason is about, e.g. the failed rollout's name.

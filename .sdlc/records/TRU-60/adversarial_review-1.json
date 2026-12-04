@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "stage": "adversarial_review",
+  "ticket": "TRU-60",
+  "round": 1,
+  "result": "fail",
+  "recorded_at": "2026-12-04T03:37:50.874Z",
+  "inputs": {
+    "branch": "fix/tru-60-unstarted-waiting",
+    "commit": "5f9dac0",
+    "verify_record": ".sdlc/records/TRU-60/verify-1.json"
+  },
+  "agent": {
+    "name": "check-review",
+    "kind": "deterministic"
+  },
+  "checks": [
+    {
+      "name": "verify_passed",
+      "pass": true,
+      "detail": ".sdlc/records/TRU-60/verify-1.json says pass at cc552ad"
+    },
+    {
+      "name": "same_code",
+      "pass": true,
+      "detail": "Only records changed since cc552ad"
+    },
+    {
+      "name": "committed",
+      "pass": true,
+      "detail": "Clean at 5f9dac0"
+    },
+    {
+      "name": "reviewed_commit",
+      "pass": true,
+      "detail": "The reviewers read 5f9dac0"
+    },
+    {
+      "name": "scopes_covered",
+      "pass": true,
+      "detail": "Reviewed for security, api, operability"
+    },
+    {
+      "name": "findings_located",
+      "pass": true,
+      "detail": "3 findings, each at a file and line"
+    },
+    {
+      "name": "blocking_judged",
+      "pass": true,
+      "detail": "1 blocking findings, each judged"
+    },
+    {
+      "name": "no_blocking_findings",
+      "pass": false,
+      "detail": "1 stand: [api] crates/core/src/state.rs:77: the server now sends state {kind:\"waiting\", reason:\"not_started\"} in /v1/snapshot. Clients don't compute state themselves (only crates/server/src/sources.rs:146 calls state::fill); they render what the server sends with their own copy of words::reason. A client built from main, such as the installed Android APK through crates/ffi or the native egui app on Omarchy, both updated separately from the server, has no (\"waiting\",\"not_started\") arm. The catch-all (\"waiting\", stage) => format!(\"in {stage}{moved}\") arm (crates/core/src/words.rs:185) treats every waiting reason as a stage name, so the generic (_, other) fallback never gets a chance. For a Todo sub-ticket in Build quiet for 3 h, that client shows \"Waiting · in not_started · moved 3 h ago\" where the new client shows \"Waiting · not started\". The TicketState.reason doc (crates/api/src/lib.rs:101) adds a non-stage value to a field old clients read as a stage. Adding the new not_started bool is safe in both directions. In tests: an old server leaves it out, it defaults to false and the state still comes from the server; an old client has no deny_unknown_fields and ignores it. The reason v"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "blocking",
+      "summary": "crates/core/src/state.rs:77: the server now sends state {kind:\"waiting\", reason:\"not_started\"} in /v1/snapshot. Clients don't compute state themselves (only crates/server/src/sources.rs:146 calls state::fill); they render what the server sends with their own copy of words::reason. A client built from main, such as the installed Android APK through crates/ffi or the native egui app on Omarchy, both updated separately from the server, has no (\"waiting\",\"not_started\") arm. The catch-all (\"waiting\", stage) => format!(\"in {stage}{moved}\") arm (crates/core/src/words.rs:185) treats every waiting reason as a stage name, so the generic (_, other) fallback never gets a chance. For a Todo sub-ticket in Build quiet for 3 h, that client shows \"Waiting · in not_started · moved 3 h ago\" where the new client shows \"Waiting · not started\". The TicketState.reason doc (crates/api/src/lib.rs:101) adds a non-stage value to a field old clients read as a stage. Adding the new not_started bool is safe in both directions. In tests: an old server leaves it out, it defaults to false and the state still comes from the server; an old client has no deny_unknown_fields and ignores it. The reason value is what breaks old clients. Either make it render acceptably on old clients, for example by keeping reason = the stage and setting subject = \"not_started\", which a new client can read, or accept the break and record that old Android and desktop builds misread it until they are updated.",
+      "status": "open",
+      "scope": "api",
+      "reason": "Confirmed. At ac9e631, words::reason has ('waiting', stage) => \"in {stage}\" ahead of the (_, other) fallback, so an old native or Android client given reason 'not_started' prints 'Waiting · in not_started · moved 3 h ago'. Only the web build ships with the server. The kind stays Waiting, so only the wording is wrong. Nothing in the repo accepts this (no ADR, CONTEXT.md or .sdlc note covers a new reason value reaching an older client). TRU-45 added a newer-server fallback in words::needs_you to avoid exactly this kind of mislabel. The diff neither prevents the mislabel nor records accepting it.",
+      "judged": "confirmed"
+    },
+    {
+      "severity": "minor",
+      "summary": "crates/core/src/state.rs:76: the not_started check looks only at Linear's status and skips the quiet-time check entirely, even when the board can see that work began. Example: a Build sub-ticket has an open PR (head_at is set) or gate records, but its status is still Todo. That happens if the agent's 'set status to In Progress' step (build-ticket step 1, a manual Linear write) fails or gets skipped, or if the owner approves a spec by moving the label to Plan in Linear, which leaves it in Backlog. If the agent session then dies with green checks, the ticket shows 'Waiting · not started' forever. It never logs 'ticket is stuck', never increments board_tickets_turned_stuck_total, and never counts in board_tickets{state=\"stuck\"}. Before this change it turned stuck/no_activity after 2 h. Waiting has no time limit, so nothing ever surfaces a stalled not-started ticket. Consider letting an open PR or gate activity override not_started, or capping how long Waiting · not started can last.",
+      "status": "open",
+      "scope": "operability"
+    },
+    {
+      "severity": "minor",
+      "summary": "crates/core/src/words.rs:184: the new reason string exists only in new builds of board-core. The server computes states and sends reason \"not_started\", but an older native or Android app (separate release cadence, its own board-core) still matches the general (\"waiting\", stage) arm, so its card reads 'Waiting · in not_started' plus the moved suffix. That shows from the moment the new server rolls out until the apps are updated. No snapshot or core version gate prevents it; note it in the rollout plan or ship the apps first.",
+      "status": "open",
+      "scope": "operability"
+    }
+  ],
+  "decision": "Back to Build: fix what stands, then Build, Verify and review again",
+  "evidence": []
+}

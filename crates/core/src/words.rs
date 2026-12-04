@@ -181,6 +181,7 @@ pub fn reason(t: &Ticket, now: i64) -> Option<String> {
         ("stuck", "sub_tickets") => format!("{subject} is stuck"),
         ("working", "sub_tickets") => format!("{subject} is moving"),
         ("waiting", "sub_tickets") => format!("on its sub-tickets{}", moved()),
+        ("waiting", _) if t.not_started => "not started".into(),
         ("waiting", stage) => format!("in {stage}{}", moved()),
         (_, other) => other.into(),
     })

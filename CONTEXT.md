@@ -24,6 +24,7 @@ gate, spec, Outcome) are in bbooth/agentic-sdlc.
   threshold (2 hours), or something failed that nobody is fixing: checks
   red or pending for the CI threshold (1 hour), or a failed rollout.
 - **Waiting:** neither the owner's nor an agent's turn: waiting on time,
-  such as an Outcome window.
+  such as an Outcome window, or "not started": a planned ticket after Spec
+  still in Linear's Backlog, Todo or Triage, which an agent hasn't begun.
 - A ticket with open sub-tickets takes its state from them: Stuck if one
   is, Working if one is, otherwise Waiting.

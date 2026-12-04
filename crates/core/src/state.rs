@@ -72,6 +72,12 @@ pub fn of(t: &Ticket, owner: Option<&str>, now: i64, th: &Thresholds) -> TicketS
     if let Some(r) = t.rollouts.iter().find(|r| rollout_failing(r)) {
         return state("stuck", "rollout_failed", Some(r.name.clone()), None);
     }
+    // A planned sub-ticket waits its turn; a Spec nobody started still needs
+    // writing, and a PR means work began even if Linear wasn't moved. The
+    // reason stays the stage so an older client reads "Waiting · in Build".
+    if t.not_started && t.stage != "Spec" && t.pr.is_none() {
+        return state("waiting", &t.stage, None, t.last_activity);
+    }
     let last = t.last_activity;
     match last.map(|at| now - at) {
         Some(quiet) if quiet <= th.working => state("working", "moved", None, last),

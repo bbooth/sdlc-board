@@ -99,3 +99,34 @@ fn an_epic_takes_its_state_from_its_sub_tickets() {
     state::fill(&mut e, &|id| (id == "TRU-13").then_some("ask"), NOW, &Thresholds::default());
     assert_eq!(s(&e.children[0]).as_deref(), Some("needs_you"));
 }
+
+#[test]
+fn a_planned_ticket_nobody_started_waits_rather_than_sticks() {
+    let planned = |stage: &str| Ticket { not_started: true, ..ticket(stage, Some(3 * 3600)) };
+    for stage in AGENT_STAGES.iter().filter(|s| **s != "Spec") {
+        let s = state::of(&planned(stage), None, NOW, &Thresholds::default());
+        // The reason is the stage, as for any Waiting ticket, so an older client still reads it.
+        assert_eq!((s.kind.as_str(), s.reason.as_str()), ("waiting", *stage), "{stage}");
+        assert_eq!(s.since, Some(NOW - 3 * 3600));
+        // Once begun, the same quiet is Stuck.
+        assert_eq!(of(&ticket(stage, Some(3 * 3600))), pair("stuck", "no_activity"), "{stage}");
+    }
+    // A spec nobody started still needs an agent to write it.
+    assert_eq!(of(&planned("Spec")), pair("stuck", "no_activity"));
+}
+
+#[test]
+fn a_planned_ticket_with_a_pr_or_a_failure_is_judged_as_started() {
+    let planned = |t: Ticket| Ticket { not_started: true, ..t };
+    // A failure nobody fixes is Stuck whatever Linear says.
+    assert_eq!(of(&planned(with_pr(Checks::Fail, 61 * MIN, 70 * MIN))), pair("stuck", "ci_red"));
+    assert_eq!(of(&planned(with_pr(Checks::Pending, 61 * MIN, 70 * MIN))), pair("stuck", "checks_pending"));
+    let rollout =
+        Rollout { name: "web".into(), step: 1, steps: 5, weight: 0, phase: "Degraded".into(), analysis: None };
+    let failing = Ticket { rollouts: vec![rollout], ..ticket("Rollout", Some(MIN)) };
+    assert_eq!(of(&planned(failing)), pair("stuck", "rollout_failed"));
+    // A PR means work began though nobody moved the Linear status: quiet too long is Stuck.
+    let pr = Pr { number: 1, checks: Checks::Pass, ..Pr::default() };
+    let opened = Ticket { pr: Some(pr), ..ticket("Build", Some(3 * 3600)) };
+    assert_eq!(of(&planned(opened)), pair("stuck", "no_activity"));
+}

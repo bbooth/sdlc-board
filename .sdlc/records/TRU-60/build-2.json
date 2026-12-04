@@ -1,0 +1,97 @@
+{
+  "schema": 1,
+  "stage": "build",
+  "ticket": "TRU-60",
+  "round": 2,
+  "result": "pass",
+  "recorded_at": "2026-12-04T03:41:07.360Z",
+  "inputs": {
+    "branch": "fix/tru-60-unstarted-waiting",
+    "commit": "0c37adc"
+  },
+  "agent": {
+    "name": "check-build",
+    "kind": "deterministic"
+  },
+  "checks": [
+    {
+      "name": "branch",
+      "pass": true,
+      "detail": "fix/tru-60-unstarted-waiting"
+    },
+    {
+      "name": "has_changes",
+      "pass": true,
+      "detail": "13 files changed"
+    },
+    {
+      "name": "tests_changed",
+      "pass": true,
+      "detail": "3 test files changed with 5 code files"
+    },
+    {
+      "name": "sql_has_store_test",
+      "pass": true,
+      "detail": "No SQL changed"
+    },
+    {
+      "name": "migrations_paired",
+      "pass": true,
+      "detail": "0 new migrations, each with its down"
+    },
+    {
+      "name": "status_updated",
+      "pass": true,
+      "detail": "docs/STATUS.md changed"
+    },
+    {
+      "name": "size",
+      "pass": true,
+      "detail": "66 lines changed, counting 71 test lines at half; size S allows 300"
+    },
+    {
+      "name": "committed",
+      "pass": true,
+      "detail": "Clean at 0c37adc"
+    },
+    {
+      "name": "commands:cargo",
+      "pass": true,
+      "detail": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace"
+    },
+    {
+      "name": "commands:android",
+      "pass": true,
+      "detail": "cargo build -p board-ffi && ../gradlew test"
+    },
+    {
+      "name": "no_blocking_findings",
+      "pass": true,
+      "detail": "4 findings, none blocking and open"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "blocking",
+      "status": "fixed",
+      "summary": "Adversarial r1: an app built before not_started read reason 'not_started' as a stage ('Waiting · in not_started'). The reason is now the stage and the ticket's not_started flag picks the wording; words.rs tests a snapshot with the field removed reads 'Waiting · in Plan · moved 3 h ago'."
+    },
+    {
+      "severity": "minor",
+      "status": "fixed",
+      "summary": "Adversarial r1: a ticket with a PR now counts as started, so an agent that never moved the Linear status can still turn Stuck; tested."
+    },
+    {
+      "severity": "minor",
+      "status": "fixed",
+      "summary": "Verify r1: checks_pending and rollout_failed on an unstarted ticket are now tested alongside ci_red."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "Live check against real Linear on 2026-12-04 (round 1): TRU-57 (Todo, Intake) read as not_started; no planned ticket is in an agent stage now, so the new line is shown by tests, not live."
+    }
+  ],
+  "decision": "Advance to Verify",
+  "evidence": []
+}

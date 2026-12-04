@@ -167,6 +167,7 @@ pub fn parse_page(body: &str, repo: &str) -> anyhow::Result<Page> {
                 children_total: children.len() as u32,
                 ask: label(ASK_LABEL).then(|| ask(comments)),
                 read_at: None,
+                not_started: matches!(n["state"]["type"].as_str(), Some("backlog" | "unstarted" | "triage")),
             })
         })
         .collect::<anyhow::Result<_>>()?;

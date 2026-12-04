@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "stage": "build",
+  "ticket": "TRU-60",
+  "round": 1,
+  "result": "pass",
+  "recorded_at": "2026-12-04T03:24:03.021Z",
+  "inputs": {
+    "branch": "fix/tru-60-unstarted-waiting",
+    "commit": "1202c9b"
+  },
+  "agent": {
+    "name": "check-build",
+    "kind": "deterministic"
+  },
+  "checks": [
+    {
+      "name": "branch",
+      "pass": true,
+      "detail": "fix/tru-60-unstarted-waiting"
+    },
+    {
+      "name": "has_changes",
+      "pass": true,
+      "detail": "10 files changed"
+    },
+    {
+      "name": "tests_changed",
+      "pass": true,
+      "detail": "3 test files changed with 5 code files"
+    },
+    {
+      "name": "sql_has_store_test",
+      "pass": true,
+      "detail": "No SQL changed"
+    },
+    {
+      "name": "migrations_paired",
+      "pass": true,
+      "detail": "0 new migrations, each with its down"
+    },
+    {
+      "name": "status_updated",
+      "pass": true,
+      "detail": "docs/STATUS.md changed"
+    },
+    {
+      "name": "size",
+      "pass": true,
+      "detail": "53 lines changed, counting 54 test lines at half; size S allows 300"
+    },
+    {
+      "name": "committed",
+      "pass": true,
+      "detail": "Clean at 1202c9b"
+    },
+    {
+      "name": "commands:cargo",
+      "pass": true,
+      "detail": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace"
+    },
+    {
+      "name": "commands:android",
+      "pass": true,
+      "detail": "cargo build -p board-ffi && ../gradlew test"
+    },
+    {
+      "name": "no_blocking_findings",
+      "pass": true,
+      "detail": "2 findings, none blocking and open"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "Live check against real Linear on 2026-12-04: the server marked TRU-57 (Todo, Intake) not_started and every started ticket not; no planned ticket sits in an agent stage right now, so the Waiting · not started line itself is shown by the core tests, not live."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "Android and desktop need no change: both draw the core's state line and summary, so they say 'Waiting · not started' once the server sends it."
+    }
+  ],
+  "decision": "Advance to Verify",
+  "evidence": []
+}
