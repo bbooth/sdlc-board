@@ -1,0 +1,124 @@
+{
+  "schema": 1,
+  "stage": "verify",
+  "ticket": "TRU-60",
+  "round": 1,
+  "result": "pass",
+  "recorded_at": "2026-12-04T03:36:27.186Z",
+  "inputs": {
+    "branch": "fix/tru-60-unstarted-waiting",
+    "commit": "cc552ad",
+    "build_record": ".sdlc/records/TRU-60/build-1.json"
+  },
+  "agent": {
+    "name": "check-verify",
+    "kind": "deterministic"
+  },
+  "checks": [
+    {
+      "name": "build_passed",
+      "pass": true,
+      "detail": ".sdlc/records/TRU-60/build-1.json says pass at 1202c9b"
+    },
+    {
+      "name": "same_code",
+      "pass": true,
+      "detail": "Only records changed since 1202c9b"
+    },
+    {
+      "name": "committed",
+      "pass": true,
+      "detail": "Clean at cc552ad"
+    },
+    {
+      "name": "verified_commit",
+      "pass": true,
+      "detail": "The verifier judged cc552ad"
+    },
+    {
+      "name": "criteria_covered",
+      "pass": true,
+      "detail": "A verdict for each of AC-1, AC-2, AC-3"
+    },
+    {
+      "name": "criteria_met",
+      "pass": true,
+      "detail": "Every criterion is met"
+    },
+    {
+      "name": "evidence",
+      "pass": true,
+      "detail": "10 pieces of evidence, each criterion observed running"
+    },
+    {
+      "name": "end_to_end",
+      "pass": true,
+      "detail": "Has e2e evidence, which this diff needs"
+    },
+    {
+      "name": "tests_exist",
+      "pass": true,
+      "detail": "6 named tests are in the repo"
+    },
+    {
+      "name": "rerun:AC-1",
+      "pass": true,
+      "detail": "crates/core/tests/state.rs:a_planned_ticket_nobody_started_waits_rather_than_sticks passed: cargo test -p board-core --test state a_planned_ticket_nobody_started_waits_rather_than_sticks -- --exact"
+    },
+    {
+      "name": "rerun:AC-1",
+      "pass": true,
+      "detail": "crates/core/tests/words.rs:a_planned_ticket_reads_as_waiting_and_leaves_the_stuck_list passed: cargo test -p board-core --test words a_planned_ticket_reads_as_waiting_and_leaves_the_stuck_list -- --exact"
+    },
+    {
+      "name": "rerun:AC-1",
+      "pass": true,
+      "detail": "crates/server/tests/signals.rs:a_ticket_in_backlog_todo_or_triage_has_not_started passed: cargo test -p board-server --test signals a_ticket_in_backlog_todo_or_triage_has_not_started -- --exact"
+    },
+    {
+      "name": "rerun:AC-2",
+      "pass": true,
+      "detail": "crates/core/tests/state.rs:a_planned_ticket_nobody_started_waits_rather_than_sticks passed: cargo test -p board-core --test state a_planned_ticket_nobody_started_waits_rather_than_sticks -- --exact"
+    },
+    {
+      "name": "rerun:AC-2",
+      "pass": true,
+      "detail": "crates/server/tests/signals.rs:a_snapshot_from_before_these_fields_still_reads passed: cargo test -p board-server --test signals a_snapshot_from_before_these_fields_still_reads -- --exact"
+    },
+    {
+      "name": "rerun:AC-3",
+      "pass": true,
+      "detail": "crates/core/tests/state.rs:a_planned_ticket_nobody_started_waits_rather_than_sticks passed: cargo test -p board-core --test state a_planned_ticket_nobody_started_waits_rather_than_sticks -- --exact"
+    },
+    {
+      "name": "no_blocking_findings",
+      "pass": true,
+      "detail": "2 findings, none blocking and open"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "crates/core/tests/state.rs: the only failure case tested on an unstarted ticket is ci_red. With the not_started branch moved between the checks_pending check and the rollout_failed check in state.rs:75, all workspace tests still pass, so a failed rollout on an unstarted ticket would read Waiting without any test noticing. The same goes for checks_pending if the branch sits between the two PR checks. Add assertions for checks_pending and rollout_failed with not_started: true."
+    },
+    {
+      "severity": "minor",
+      "status": "open",
+      "summary": "Not run: the Android area (android/core ../gradlew test). It is triggered by the crates/api change, but gradle failed offline because the kotlin-gradle-plugin 2.3.21 artifacts can't be resolved. crates/ffi and the generated bindings are unchanged, and the ffi uses its own uniffi Records, not board_api::Ticket, so I expect no impact. This is inspection only."
+    }
+  ],
+  "decision": "Advance to Adversarial review",
+  "evidence": [
+    "AC-1 test crates/core/tests/state.rs:a_planned_ticket_nobody_started_waits_rather_than_sticks: PASS. It fails (state.rs:108) when the not_started branch is disabled.",
+    "AC-1 test crates/core/tests/words.rs:a_planned_ticket_reads_as_waiting_and_leaves_the_stuck_list: PASS. It fails (words.rs:266) when the (\"waiting\", \"not_started\") arm is removed from words::reason.",
+    "AC-1 test crates/server/tests/signals.rs:a_ticket_in_backlog_todo_or_triage_has_not_started: PASS. It fails at signals.rs:179 when linear.rs drops any one of backlog, unstarted or triage (three separate mutations), and at signals.rs:184 when board.rs sets not_started: false.",
+    "AC-1 e2e GET http://127.0.0.1:18600/v1/snapshot and GET :19600/metrics from the branch's board-server (BOARD_NO_ACCESS=1, scratch board.toml with the booking, sdlc-board and lab-notebook projects), live Linear and GitHub: Linear read 17 issues; GitHub read 22 PRs. TRU-56 (a sub-ticket of TRU-54, stage Build, not_started=true, Linear state 'Todo'/unstarted confirmed through the GraphQL API, quiet 21.1 h): state {kind: waiting, reason: not_started}. TRU-57 (Backlog, Intake): not_started=true, state waiting/Intake. All other tickets have no not_started key. Metrics: board_tickets stuck 0, waiting 6, working 3, needs_you 3.",
+    "AC-1 e2e The live snapshot fed through board-core words::state_line, words::summary and state::stuck (scratch crate with path dependencies): Card: 'Waiting · not started'. Summary: '3 need you · 3 working · 0 stuck · 6 waiting'. Stuck list: []. Recomputing TRU-56 in Plan, Verify, Adversarial review, PR review and Rollout gives waiting/not_started each time. With last_activity None it is also waiting/not_started.",
+    "AC-2 test crates/core/tests/state.rs:a_planned_ticket_nobody_started_waits_rather_than_sticks: PASS. It asserts the started twin in every stage after Spec is stuck/no_activity.",
+    "AC-2 test crates/server/tests/signals.rs:a_snapshot_from_before_these_fields_still_reads: PASS. It fails at signals.rs:157 when #[serde(default)] is removed from Ticket.not_started.",
+    "AC-2 e2e Live snapshot TRU-56 recomputed as started through board-core (scratch crate): ('stuck','no_activity'), with the card 'Stuck · no activity for 3 h'. The old-server ticket with the not_started key removed parses with not_started=false and becomes ('stuck','no_activity').",
+    "AC-3 test crates/core/tests/state.rs:a_planned_ticket_nobody_started_waits_rather_than_sticks: PASS. It fails at state.rs:114 when the Spec exclusion is removed, and at state.rs:117 when the branch is moved above the ci_red check.",
+    "AC-3 e2e Live snapshot TRU-56 moved to Spec, and given a red PR, through board-core (scratch crate): In Spec: ('stuck','no_activity'). PR review with checks red 61 min: ('stuck','ci_red'). Pending 61 min: ('stuck','checks_pending'). Red 59 min: ('waiting','not_started')."
+  ]
+}
